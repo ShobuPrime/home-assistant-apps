@@ -25,9 +25,12 @@ finish_up() {
 }
 
 CLI_ARGS=(--host 127.0.0.1 --port "${LEMOND_PORT}")
+# The CLI reads the key from the environment; curl has to be given it.
+CURL_AUTH=()
 if bashio::config.has_value 'api_key'; then
     LEMONADE_API_KEY="$(bashio::config 'api_key')"
     export LEMONADE_API_KEY
+    CURL_AUTH=(-H "Authorization: Bearer ${LEMONADE_API_KEY}")
 fi
 
 CHAT_NAME=""
@@ -82,7 +85,7 @@ ensure_model() {
 
     models_json="$(mktemp)"
     # By exact name: the model list reports the id without its user. prefix.
-    if curl -sf --max-time 10 "http://127.0.0.1:${LEMOND_PORT}/api/v1/models/${full_name}" -o "${models_json}" 2>/dev/null \
+    if curl -sf --max-time 10 "${CURL_AUTH[@]}" "http://127.0.0.1:${LEMOND_PORT}/api/v1/models/${full_name}" -o "${models_json}" 2>/dev/null \
         && jq -e '.downloaded == true' "${models_json}" > /dev/null 2>&1; then
         bashio::log.info "Model '${full_name}' is already available"
         rm -f "${models_json}"

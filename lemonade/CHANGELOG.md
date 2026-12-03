@@ -4,6 +4,8 @@
 
 _2026-12-03_
 
+**This app:** with `api_key` set, a model that is already downloaded is no longer pulled again on every start. The check for it was sent without the key and refused.
+
 ## Headline
 
 - The new AMD Loom backend brings enhanced LLM performance to Strix Halo and Radeon AI PRO R9700, on Windows and Linux. Learn more: https://youtu.be/TlrvGTVDZR0
