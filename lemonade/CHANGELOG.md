@@ -1,5 +1,98 @@
 # Changelog
 
+## 2026.50.2
+
+_2026-12-04_
+
+## Headline
+
+- Qwen4 supported on Loom v0.3.0! Use it on Windows and Linux for Strix Halo and R9700.
+- vLLM for AMD ROCm now supports Instinct MI300X and MI350 GPUs with AMD's portable device-all bundle.
+- TheNoise v0.17.0 adds 3D mesh generation with Hunyuan3D-2.1, exporting STL and OBJ formats.
+- MCP tools let external clients generate, retrieve, and cancel videos, and the video endpoint accepts a start image for image-to-video workflows.
+- A local token usage log records one JSON line per LLM request with daily rollover and configurable retention.
+
+## Breaking Changes
+
+- The `vllm.rocm_bin` config option no longer accepts old `lemonade-sdk/vllm-rocm` GitHub release tags; set it to `builtin` instead.
+
+## Lemonade Server
+
+| Operating System | Downloads |
+|------------------|-----------|
+| **Windows** | [lemonade.msi](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade.msi) |
+| **Ubuntu 24.04+** | [Launchpad PPA](https://launchpad.net/~lemonade-team/+archive/ubuntu/stable) |
+| **Debian 13 (x86_64)** | [lemonade-server_2026.50.2-debian13_amd64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-server_2026.50.2-debian13_amd64.deb) |
+| **Debian 13 (ARM64)** | [lemonade-server_2026.50.2-debian13_arm64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-server_2026.50.2-debian13_arm64.deb) |
+| **Fedora 43 (x86_64)** | [lemonade-server-2026.50.2-fc43.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-server-2026.50.2-fc43.x86_64.rpm) |
+| **Fedora 43 (ARM64)** | [lemonade-server-2026.50.2-fc43.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-server-2026.50.2-fc43.aarch64.rpm) |
+| **Fedora 44 (x86_64)** | [lemonade-server-2026.50.2-fc44.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-server-2026.50.2-fc44.x86_64.rpm) |
+| **Fedora 44 (ARM64)** | [lemonade-server-2026.50.2-fc44.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-server-2026.50.2-fc44.aarch64.rpm) |
+| **macOS** | [Lemonade-2026.50.2-Darwin.pkg](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/Lemonade-2026.50.2-Darwin.pkg) |
+
+> **Other platforms?** See our [Installation Options](https://lemonade-server.ai/docs/guide/install/) for [Docker](https://lemonade-server.ai/docs/guide/install/docker/), [Snap](https://lemonade-server.ai/docs/guide/install/ubuntu/#__tabbed_2_3), [Arch](https://lemonade-server.ai/docs/guide/install/arch/), [Debian](https://lemonade-server.ai/docs/guide/install/), and more.
+
+## Embeddable Lemonade
+
+Portable binaries for bundling into your own installer. Run `lemond ./` as a subprocess.
+
+| Platform | Download |
+|----------|----------|
+| **Ubuntu x64** | [lemonade-embeddable-2026.50.2-ubuntu-x64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-embeddable-2026.50.2-ubuntu-x64.tar.gz) |
+| **Ubuntu arm64** | [lemonade-embeddable-2026.50.2-ubuntu-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-embeddable-2026.50.2-ubuntu-arm64.tar.gz) |
+| **Windows x64** | [lemonade-embeddable-2026.50.2-windows-x64.zip](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-embeddable-2026.50.2-windows-x64.zip) |
+| **macOS arm64** | [lemonade-embeddable-2026.50.2-macos-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.2/lemonade-embeddable-2026.50.2-macos-arm64.tar.gz) |
+
+---
+
+## What's Changed
+
+Thanks `fl0rianr`, `github-actions`, `hunhoffe`, `itomek`, `meghsat`, `mike2307`, `mikemikimike`, `ramkrishna2910`, `sreeram-11`, `sunilmehta-si`, `zaneni6` for your awesome contributions to this release!
+
+<details>
+<summary>Click to expand changelog</summary>
+
+* vLLM: install AMD's device-all ROCm bundle instead of lemonade-sdk/vllm-rocm by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4270
+* Fix transient LLM judge loading in routing validation by `mikemikimike` in https://github.com/lemonade-sdk/lemonade/pull/4199
+* fix(vllm): read the KV cache and waiting metrics vLLM exports by `sunilmehta-si` in https://github.com/lemonade-sdk/lemonade/pull/4239
+* fix(server): Auto context size feature: use dedicated and shared memory on AMD iGPUs by `meghsat` in https://github.com/lemonade-sdk/lemonade/pull/4273
+* chore(flm): bump FLM to v1.0.14 by `zaneni6` in https://github.com/lemonade-sdk/lemonade/pull/4275
+* fix(trellis): correct HTTP error handling and watchdog retrial by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/3935
+* GUI3: prevent stale Monitor polls from overwriting newer telemetry by `itomek` in https://github.com/lemonade-sdk/lemonade/pull/4257
+* feat: add theNoise 3D model support by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4278
+* feat(gui): group inference engine variants by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4148
+* Update ModelScope checksums for new backend pins by `github-actions`[bot] in https://github.com/lemonade-sdk/lemonade/pull/4291
+* fix(server): treat DownloadPolicy::None as downloaded in ModelStore::is_downloaded by `mike2307` in https://github.com/lemonade-sdk/lemonade/pull/4290
+* fix(server): read max_model_len in cloud discovery by `mike2307` in https://github.com/lemonade-sdk/lemonade/pull/4288
+* test: check if code is API breaking by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/2141
+* fix: use TheNoise job API for image and 3D generation by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4292
+* MCP (server): add video tool by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4262
+* feat(server): local token usage log (RFC #3694) by `ramkrishna2910` in https://github.com/lemonade-sdk/lemonade/pull/3704
+* fix(cli): name the server URL in the could-not-connect error by `ramkrishna2910` in https://github.com/lemonade-sdk/lemonade/pull/4307
+* fix(ollama): apply system and format on /api/generate and format schemas on /api/chat by `ramkrishna2910` in https://github.com/lemonade-sdk/lemonade/pull/4306
+* fix(metrics): rename backend labels that collide with Lemonade's on /metrics by `ramkrishna2910` in https://github.com/lemonade-sdk/lemonade/pull/4315
+* refactor(metrics): name re-exported backend metrics from a per-backend prefix by `ramkrishna2910` in https://github.com/lemonade-sdk/lemonade/pull/4316
+* fix(server): preserve GPU discovery order instead of sorting by VRAM by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4089
+* fix(server): guard chat message content extraction against JSON null by `mike2307` in https://github.com/lemonade-sdk/lemonade/pull/3983
+* Update container backend image pins by `github-actions`[bot] in https://github.com/lemonade-sdk/lemonade/pull/4286
+* fix(auto-tune): size the context within the cgroup v2 memory limit by `hunhoffe` in https://github.com/lemonade-sdk/lemonade/pull/4303
+
+</details>
+
+## New Contributors
+* `mikemikimike` made their first contribution in https://github.com/lemonade-sdk/lemonade/pull/4199
+* `sunilmehta-si` made their first contribution in https://github.com/lemonade-sdk/lemonade/pull/4239
+* `hunhoffe` made their first contribution in https://github.com/lemonade-sdk/lemonade/pull/4303
+
+**Full Changelog**: https://github.com/lemonade-sdk/lemonade/compare/v2026.49.0...v2026.50.2
+
+---
+
+> Windows installers and embeddable binaries are signed. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See our [Code Signing Policy](https://github.com/lemonade-sdk/lemonade#code-signing-policy).
+
+---
+
+
 ## 2026.49.0
 
 _2026-12-03_
