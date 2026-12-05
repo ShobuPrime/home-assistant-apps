@@ -1,5 +1,175 @@
 # Changelog
 
+## 2026.50.5
+
+_2026-12-05_
+
+## Headline
+
+- Qwen4 supported on Loom and llama.cpp!
+- Strix Halo and R9700: for the fastest speeds, use Loom with `lemonade pull Qwen4-35B-A3B-Loom`
+- llama.cpp users on all platforms, use `lemonade pull Qwen4-35B-A3B-GGUF`
+- vLLM for AMD ROCm now supports Instinct MI300X and MI350 GPUs with AMD's portable device-all bundle.
+- TheNoise v0.17.0 adds 3D mesh generation with Hunyuan3D-2.1, exporting STL and OBJ formats.
+- MCP tools let external clients generate, retrieve, and cancel videos, and the video endpoint accepts a start image for image-to-video workflows.
+- A local token usage log records one JSON line per LLM request with daily rollover and configurable retention.
+
+## Breaking Changes
+
+- The `vllm.rocm_bin` config option no longer accepts old `lemonade-sdk/vllm-rocm` GitHub release tags; set it to `builtin` instead.
+
+## Lemonade Server
+
+| Operating System | Downloads |
+|------------------|-----------|
+| **Windows** | [lemonade.msi](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade.msi) |
+| **Ubuntu 24.04+** | [Launchpad PPA](https://launchpad.net/~lemonade-team/+archive/ubuntu/stable) |
+| **Debian 13 (x86_64)** | [lemonade-server_2026.50.5-debian13_amd64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-server_2026.50.5-debian13_amd64.deb) |
+| **Debian 13 (ARM64)** | [lemonade-server_2026.50.5-debian13_arm64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-server_2026.50.5-debian13_arm64.deb) |
+| **Fedora 43 (x86_64)** | [lemonade-server-2026.50.5-fc43.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-server-2026.50.5-fc43.x86_64.rpm) |
+| **Fedora 43 (ARM64)** | [lemonade-server-2026.50.5-fc43.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-server-2026.50.5-fc43.aarch64.rpm) |
+| **Fedora 44 (x86_64)** | [lemonade-server-2026.50.5-fc44.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-server-2026.50.5-fc44.x86_64.rpm) |
+| **Fedora 44 (ARM64)** | [lemonade-server-2026.50.5-fc44.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-server-2026.50.5-fc44.aarch64.rpm) |
+| **macOS** | [Lemonade-2026.50.5-Darwin.pkg](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/Lemonade-2026.50.5-Darwin.pkg) |
+
+> **Other platforms?** See our [Installation Options](https://lemonade-server.ai/docs/guide/install/) for [Docker](https://lemonade-server.ai/docs/guide/install/docker/), [Snap](https://lemonade-server.ai/docs/guide/install/ubuntu/#__tabbed_2_3), [Arch](https://lemonade-server.ai/docs/guide/install/arch/), [Debian](https://lemonade-server.ai/docs/guide/install/), and more.
+
+## Embeddable Lemonade
+
+Portable binaries for bundling into your own installer. Run `lemond ./` as a subprocess.
+
+| Platform | Download |
+|----------|----------|
+| **Ubuntu x64** | [lemonade-embeddable-2026.50.5-ubuntu-x64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-embeddable-2026.50.5-ubuntu-x64.tar.gz) |
+| **Ubuntu arm64** | [lemonade-embeddable-2026.50.5-ubuntu-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-embeddable-2026.50.5-ubuntu-arm64.tar.gz) |
+| **Windows x64** | [lemonade-embeddable-2026.50.5-windows-x64.zip](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-embeddable-2026.50.5-windows-x64.zip) |
+| **macOS arm64** | [lemonade-embeddable-2026.50.5-macos-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.5/lemonade-embeddable-2026.50.5-macos-arm64.tar.gz) |
+
+---
+
+**Full Changelog**: https://github.com/lemonade-sdk/lemonade/compare/v2026.50.4...v2026.50.5
+
+---
+
+> Windows installers and embeddable binaries are signed. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See our [Code Signing Policy](https://github.com/lemonade-sdk/lemonade#code-signing-policy).
+
+---
+
+## 2026.50.4
+
+_2026-12-04 upstream. Not shipped by this app: 2026.50.5 carries its changes._
+
+> Note: this release is a hotfix against v2026.50.3: it fixes support for ModelScope as a backend source.
+
+## Headline
+
+- Qwen4 supported on Loom and llama.cpp!
+- Strix Halo and R9700: for the fastest speeds, use Loom with `lemonade pull Qwen4-35B-A3B-Loom`
+- llama.cpp users on all platforms, use `lemonade pull Qwen4-35B-A3B-GGUF`
+- vLLM for AMD ROCm now supports Instinct MI300X and MI350 GPUs with AMD's portable device-all bundle.
+- TheNoise v0.17.0 adds 3D mesh generation with Hunyuan3D-2.1, exporting STL and OBJ formats.
+- MCP tools let external clients generate, retrieve, and cancel videos, and the video endpoint accepts a start image for image-to-video workflows.
+- A local token usage log records one JSON line per LLM request with daily rollover and configurable retention.
+
+## Breaking Changes
+
+- The `vllm.rocm_bin` config option no longer accepts old `lemonade-sdk/vllm-rocm` GitHub release tags; set it to `builtin` instead.
+
+## Lemonade Server
+
+| Operating System | Downloads |
+|------------------|-----------|
+| **Windows** | [lemonade.msi](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade.msi) |
+| **Ubuntu 24.04+** | [Launchpad PPA](https://launchpad.net/~lemonade-team/+archive/ubuntu/stable) |
+| **Debian 13 (x86_64)** | [lemonade-server_2026.50.4-debian13_amd64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-server_2026.50.4-debian13_amd64.deb) |
+| **Debian 13 (ARM64)** | [lemonade-server_2026.50.4-debian13_arm64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-server_2026.50.4-debian13_arm64.deb) |
+| **Fedora 43 (x86_64)** | [lemonade-server-2026.50.4-fc43.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-server-2026.50.4-fc43.x86_64.rpm) |
+| **Fedora 43 (ARM64)** | [lemonade-server-2026.50.4-fc43.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-server-2026.50.4-fc43.aarch64.rpm) |
+| **Fedora 44 (x86_64)** | [lemonade-server-2026.50.4-fc44.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-server-2026.50.4-fc44.x86_64.rpm) |
+| **Fedora 44 (ARM64)** | [lemonade-server-2026.50.4-fc44.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-server-2026.50.4-fc44.aarch64.rpm) |
+| **macOS** | [Lemonade-2026.50.4-Darwin.pkg](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/Lemonade-2026.50.4-Darwin.pkg) |
+
+> **Other platforms?** See our [Installation Options](https://lemonade-server.ai/docs/guide/install/) for [Docker](https://lemonade-server.ai/docs/guide/install/docker/), [Snap](https://lemonade-server.ai/docs/guide/install/ubuntu/#__tabbed_2_3), [Arch](https://lemonade-server.ai/docs/guide/install/arch/), [Debian](https://lemonade-server.ai/docs/guide/install/), and more.
+
+## Embeddable Lemonade
+
+Portable binaries for bundling into your own installer. Run `lemond ./` as a subprocess.
+
+| Platform | Download |
+|----------|----------|
+| **Ubuntu x64** | [lemonade-embeddable-2026.50.4-ubuntu-x64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-embeddable-2026.50.4-ubuntu-x64.tar.gz) |
+| **Ubuntu arm64** | [lemonade-embeddable-2026.50.4-ubuntu-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-embeddable-2026.50.4-ubuntu-arm64.tar.gz) |
+| **Windows x64** | [lemonade-embeddable-2026.50.4-windows-x64.zip](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-embeddable-2026.50.4-windows-x64.zip) |
+| **macOS arm64** | [lemonade-embeddable-2026.50.4-macos-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.4/lemonade-embeddable-2026.50.4-macos-arm64.tar.gz) |
+
+---
+
+**Full Changelog**: https://github.com/lemonade-sdk/lemonade/compare/v2026.50.3...v2026.50.4
+
+---
+
+> Windows installers and embeddable binaries are signed. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See our [Code Signing Policy](https://github.com/lemonade-sdk/lemonade#code-signing-policy).
+
+
+
+---
+
+## 2026.50.3
+
+_2026-12-04 upstream. Not shipped by this app: 2026.50.5 carries its changes._
+
+## Headline
+
+- Qwen4 supported on Loom and llama.cpp!
+- Strix Halo and R9700: for the fastest speeds, use Loom with `lemonade pull Qwen4-35B-A3B-Loom`
+- llama.cpp users on all platforms, use `lemonade pull Qwen4-35B-A3B-GGUF`
+- vLLM for AMD ROCm now supports Instinct MI300X and MI350 GPUs with AMD's portable device-all bundle.
+- TheNoise v0.17.0 adds 3D mesh generation with Hunyuan3D-2.1, exporting STL and OBJ formats.
+- MCP tools let external clients generate, retrieve, and cancel videos, and the video endpoint accepts a start image for image-to-video workflows.
+- A local token usage log records one JSON line per LLM request with daily rollover and configurable retention.
+
+## Breaking Changes
+
+- The `vllm.rocm_bin` config option no longer accepts old `lemonade-sdk/vllm-rocm` GitHub release tags; set it to `builtin` instead.
+
+## Lemonade Server
+
+| Operating System | Downloads |
+|------------------|-----------|
+| **Windows** | [lemonade.msi](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade.msi) |
+| **Ubuntu 24.04+** | [Launchpad PPA](https://launchpad.net/~lemonade-team/+archive/ubuntu/stable) |
+| **Debian 13 (x86_64)** | [lemonade-server_2026.50.3-debian13_amd64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-server_2026.50.3-debian13_amd64.deb) |
+| **Debian 13 (ARM64)** | [lemonade-server_2026.50.3-debian13_arm64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-server_2026.50.3-debian13_arm64.deb) |
+| **Fedora 43 (x86_64)** | [lemonade-server-2026.50.3-fc43.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-server-2026.50.3-fc43.x86_64.rpm) |
+| **Fedora 43 (ARM64)** | [lemonade-server-2026.50.3-fc43.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-server-2026.50.3-fc43.aarch64.rpm) |
+| **Fedora 44 (x86_64)** | [lemonade-server-2026.50.3-fc44.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-server-2026.50.3-fc44.x86_64.rpm) |
+| **Fedora 44 (ARM64)** | [lemonade-server-2026.50.3-fc44.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-server-2026.50.3-fc44.aarch64.rpm) |
+| **macOS** | [Lemonade-2026.50.3-Darwin.pkg](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/Lemonade-2026.50.3-Darwin.pkg) |
+
+> **Other platforms?** See our [Installation Options](https://lemonade-server.ai/docs/guide/install/) for [Docker](https://lemonade-server.ai/docs/guide/install/docker/), [Snap](https://lemonade-server.ai/docs/guide/install/ubuntu/#__tabbed_2_3), [Arch](https://lemonade-server.ai/docs/guide/install/arch/), [Debian](https://lemonade-server.ai/docs/guide/install/), and more.
+
+## Embeddable Lemonade
+
+Portable binaries for bundling into your own installer. Run `lemond ./` as a subprocess.
+
+| Platform | Download |
+|----------|----------|
+| **Ubuntu x64** | [lemonade-embeddable-2026.50.3-ubuntu-x64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-embeddable-2026.50.3-ubuntu-x64.tar.gz) |
+| **Ubuntu arm64** | [lemonade-embeddable-2026.50.3-ubuntu-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-embeddable-2026.50.3-ubuntu-arm64.tar.gz) |
+| **Windows x64** | [lemonade-embeddable-2026.50.3-windows-x64.zip](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-embeddable-2026.50.3-windows-x64.zip) |
+| **macOS arm64** | [lemonade-embeddable-2026.50.3-macos-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.3/lemonade-embeddable-2026.50.3-macos-arm64.tar.gz) |
+
+---
+
+**Full Changelog**: https://github.com/lemonade-sdk/lemonade/compare/v2026.50.2...v2026.50.3
+
+---
+
+> Windows installers and embeddable binaries are signed. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See our [Code Signing Policy](https://github.com/lemonade-sdk/lemonade#code-signing-policy).
+
+---
+
+
 ## 2026.50.2
 
 _2026-12-04_
