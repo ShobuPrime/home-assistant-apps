@@ -116,8 +116,11 @@ get_changelog() {
         fi
     fi
 
+    # @mentions become code spans so automated PRs never ping upstream.
+    changelog=$(echo -e "$changelog" | sed 's/\r//g' | sed 's/@\([a-zA-Z0-9_-]*\)/`\1`/g')
+
     if [ -n "$changelog" ]; then
-        echo -e "$changelog"
+        echo "$changelog"
     else
         echo "No changelog available for version $version"
     fi

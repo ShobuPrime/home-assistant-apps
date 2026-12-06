@@ -56,6 +56,8 @@ get_changelog() {
     # Try to get recent commit messages from the huly-selfhost repo
     changelog=$(gh_api "https://api.github.com/repos/hcengineering/huly-selfhost/commits?per_page=5" | \
         jq -r '.[].commit.message' 2>/dev/null | head -20) || changelog=""
+    # @mentions become code spans so automated PRs never ping upstream.
+    changelog=$(echo "$changelog" | sed 's/\r//g' | sed 's/@\([a-zA-Z0-9_-]*\)/`\1`/g')
 
     if [ -n "$changelog" ] && [ "$changelog" != "null" ]; then
         echo "$changelog"
