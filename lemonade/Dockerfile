@@ -1,6 +1,6 @@
 # Global ARGs must be declared before the first FROM
 ARG BUILD_FROM
-ARG LEMONADE_VERSION=2026.50.7
+ARG LEMONADE_VERSION=2026.50.10
 
 # ---------------------------------------------------------------------------
 # Stage 0: Fetch Lemonade

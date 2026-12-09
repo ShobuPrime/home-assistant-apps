@@ -1,5 +1,59 @@
 # Changelog
 
+## 2026.50.10
+
+_2026-12-09_
+
+## Headline
+
+- Qwen4 supported on Loom, Gufo, Halogen, and llama.cpp!
+- vLLM for AMD ROCm now supports Instinct MI300X and MI350 GPUs with AMD's portable device-all bundle.
+- TheNoise v0.17.0 adds 3D mesh generation with Hunyuan3D-2.1, exporting STL and OBJ formats.
+- MCP tools let external clients generate, retrieve, and cancel videos, and the video endpoint accepts a start image for image-to-video workflows.
+- A local token usage log records one JSON line per LLM request with daily rollover and configurable retention.
+
+## Breaking Changes
+
+- The `vllm.rocm_bin` config option no longer accepts old `lemonade-sdk/vllm-rocm` GitHub release tags; set it to `builtin` instead.
+
+## Lemonade Server
+
+| Operating System | Downloads |
+|------------------|-----------|
+| **Windows** | [lemonade.msi](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade.msi) |
+| **Ubuntu 24.04+** | [Launchpad PPA](https://launchpad.net/~lemonade-team/+archive/ubuntu/stable) |
+| **Debian 13 (x86_64)** | [lemonade-server_2026.50.10-debian13_amd64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-server_2026.50.10-debian13_amd64.deb) |
+| **Debian 13 (ARM64)** | [lemonade-server_2026.50.10-debian13_arm64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-server_2026.50.10-debian13_arm64.deb) |
+| **Fedora 43 (x86_64)** | [lemonade-server-2026.50.10-fc43.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-server-2026.50.10-fc43.x86_64.rpm) |
+| **Fedora 43 (ARM64)** | [lemonade-server-2026.50.10-fc43.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-server-2026.50.10-fc43.aarch64.rpm) |
+| **Fedora 44 (x86_64)** | [lemonade-server-2026.50.10-fc44.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-server-2026.50.10-fc44.x86_64.rpm) |
+| **Fedora 44 (ARM64)** | [lemonade-server-2026.50.10-fc44.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-server-2026.50.10-fc44.aarch64.rpm) |
+| **macOS** | [Lemonade-2026.50.10-Darwin.pkg](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/Lemonade-2026.50.10-Darwin.pkg) |
+
+> **Other platforms?** See our [Installation Options](https://lemonade-server.ai/docs/guide/install/) for [Docker](https://lemonade-server.ai/docs/guide/install/docker/), [Snap](https://lemonade-server.ai/docs/guide/install/ubuntu/#__tabbed_2_3), [Arch](https://lemonade-server.ai/docs/guide/install/arch/), [Debian](https://lemonade-server.ai/docs/guide/install/), and more.
+
+## Embeddable Lemonade
+
+Portable binaries for bundling into your own installer. Run `lemond ./` as a subprocess.
+
+| Platform | Download |
+|----------|----------|
+| **Ubuntu x64** | [lemonade-embeddable-2026.50.10-ubuntu-x64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-embeddable-2026.50.10-ubuntu-x64.tar.gz) |
+| **Ubuntu arm64** | [lemonade-embeddable-2026.50.10-ubuntu-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-embeddable-2026.50.10-ubuntu-arm64.tar.gz) |
+| **Windows x64** | [lemonade-embeddable-2026.50.10-windows-x64.zip](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-embeddable-2026.50.10-windows-x64.zip) |
+| **macOS arm64** | [lemonade-embeddable-2026.50.10-macos-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.50.10/lemonade-embeddable-2026.50.10-macos-arm64.tar.gz) |
+
+---
+
+**Full Changelog**: https://github.com/lemonade-sdk/lemonade/compare/v2026.50.7...v2026.50.10
+
+---
+
+> Windows installers and embeddable binaries are signed. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See our [Code Signing Policy](https://github.com/lemonade-sdk/lemonade#code-signing-policy).
+
+---
+
+
 ## 2026.50.7
 
 _2026-12-06_
