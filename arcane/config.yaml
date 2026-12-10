@@ -1,6 +1,6 @@
 name: "Arcane Docker Manager"
 description: "Modern, lightweight Docker management UI"
-version: "3.2.1"
+version: "3.3.0"
 slug: "arcane"
 init: false
 ingress: true
