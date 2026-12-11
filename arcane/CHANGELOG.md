@@ -1,5 +1,37 @@
 # Changelog
 
+## 3.3.1
+
+_2026-12-11_
+
+> [!NOTE]
+> This release fixes project deployment and volume handling, along with several storage and container list issues. It also refreshes the UI with new fonts, icons, and consistent page headers.
+
+### Projects
+
+- Honor the `build` directive when deploying projects (#5336) (`kmendell`)
+- Copy project volumes before moving the project directory (#5330) (`kmendell`)
+
+### Containers and Storage
+
+- Keep disk usage fresh and speed up container list paging (#5320) (`kmendell`)
+- Replace stale Trivy containers that block slot names (#5328) (`kmendell`)
+- Remove backup progress banners and simplify storage stats (#5321) (`kmendell`)
+
+### Releases
+
+- Show the GitHub release notes link when no release is found (#5329) (`kmendell`)
+
+### UI
+
+- Use the Mona Sans Display and Mona Sans Mono fonts (#5327) (`kmendell`)
+- Use the Solar icon set across frontend icons (#5332) (`kmendell`)
+- Update the Docker brand icon to the simple-icons logo (#5335) (`kmendell`)
+- Make page header padding and titles consistent (#5337) (`kmendell`)
+
+---
+
+
 ## 3.3.0
 
 _2026-12-10_
