@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.0.61
+
+_2026-12-12_
+
+### Changed
+- Updated Dockhand to version 1.0.61
+
+Released: 2026-12-10
+
+## What's new in v1.0.61
+
+- ✨ view containers, stacks, images, volumes and networks from multiple environments in one view
+- ✨ container and stack backups are enabled by default; set FEAT_BACKUPS_ENABLED=false to turn them off
+- 🐛 batch and scheduled updates no longer fail for containers on the default bridge network with alias (#1957)
+- 🐛 shows the ssh-keygen reason when an SFTP backup private key is rejected (#1981)
+- 🐛 the SSO role-mapping claim field (groups vs roles) is editable in the provider form, for Azure AD app roles
+- 🐛 scheduled and batch updates follow the new image's command and healthcheck (#1985)
+- 🐛 container CPU on Podman matches podman stats instead of reading 10-15x too high (#1975)
+- ✨ faster containers and images lists and shared container stats, for hosts with thousands of containers
+- 🐛 accurate dashboard top containers and CPU tile on hosts with thousands of containers and on Podman
+- 🐛 image pull, push and copy work with a registry saved without https:// (#1990)
+- 🐛 secret values no longer appear in the container recreation diff log during auto-update (#1992)
+- 🐛 compose file content is logged only with LOG_LEVEL=debug
+- 🐛 validate an SFTP backup SSH key when the container runs under a UID not in /etc/passwd, such as on TrueNAS (#1993)
+- 🐛 DISABLE_EVENTS and DISABLE_METRICS work on their own again, and the per-environment activity toggle stops event collection
+- 🐛 notifications show the environment name once, and Telegram keeps its brackets (#2000)
+- 🐛 webhook and Zabbix notification titles include the environment, like the other channels
+
+## Docker image
+
+```bash
+docker pull fnsys/dockhand:v1.0.61
+```
+
+Also available as `fnsys/dockhand:latest`
+
+[View on Docker Hub](https://hub.docker.com/r/fnsys/dockhand)
+
+---
+
+
 ## 1.0.60
 
 _2026-12-01_
