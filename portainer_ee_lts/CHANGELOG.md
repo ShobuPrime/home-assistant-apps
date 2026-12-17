@@ -1,5 +1,56 @@
 # Changelog
 
+## 2.45.6
+
+_2026-12-17_
+
+## Known Issues
+
+- On Async Edge environments, an invalid update schedule date can be displayed when browsing a snapshot
+- kubectl port-forward fails with Portainer kubeconfig in some configurations
+
+### Known issues with Podman
+
+- Podman 5 and 6 are supported in rootful mode only
+- Auto onboarding a Podman environment defaults to "Standard" and not "Podman"
+- It’s not possible to add Podman environments via socket, when running a Portainer server on Docker (and vice versa)
+
+## Changes
+
+### Improved features
+
+#### Security
+
+- Restricted network prune to administrators
+- Fixed LDAP and OAuth logins so an external username can only sign in as the Portainer user with exactly that name 
+- Fixed the five-minute lockdown of an uninitialised Portainer instance so it also applies to all API requests 
+- Added access control enforcement on container commit, so users can only commit containers they can access 
+- Updated Go dependencies across all Go modules 
+    - Go toolchain to 1.26.12 (CVE-2026-97044, CVE-2026-97047, CVE-2026-97048, CVE-2026-97049, CVE-2026-97053)
+    - golang.org/x/net to 0.64.0 (CVE-2026-97044, CVE-2026-97047)
+    - golang.org/x/crypto to 0.60.0 (GO-2026-5932)
+    - github.com/go-openapi/swag/yamlutils to 0.27.1 (CVE-2026-85280)
+
+#### Bug Fixes
+
+- Fixed Edge environments that had never connected showing as associated, with the Edge information panel and Disassociate button 
+- Fixed `--edge-trust-on-first-connect` not trusting Edge environments that were already waiting for approval 
+- Fixed every Swarm stack redeploy waiting 30 seconds when the stack had a finished one-shot service, such as `restart_policy: none`, `replicated-job` or `global-job` (affects 2.44.0 and later) 
+- Fixed finished global one-shot services and global jobs showing as Running in Swarm stacks, which also reported failed deploys as successful 
+- Fixed logout sending internal users, including the initial administrator, to the OAuth provider’s logout URL 
+- Fixed the Docker proxy on local environments holding back streamed responses, such as `/docker/events`, until about 4 KB had built up 
+- Fixed volume browser uploads over an existing file keeping the end of the old file when the new one was shorter 
+- Fixed renaming a team to another team’s name, in any letter case. A team can still be renamed to a different case of its own name 
+- Fixed the GitOps Workflows and Sources pages showing an empty status bar as a stray separator when there are no workflows or sources 
+- Fixed Helm application pages failing to load when Portainer uses a custom TLS certificate
+
+## Deprecated and removed features
+
+None
+
+---
+
+
 ## 2.45.5
 
 _2026-12-10_
