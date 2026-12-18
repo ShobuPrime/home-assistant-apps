@@ -84,19 +84,20 @@ fi
 # Start the stack in detached mode so compose container logs don't flood HA.
 # S6 needs a foreground process, so we keep alive with a health monitor loop.
 bashio::log.info "Starting Huly services..."
-if ! /usr/local/bin/docker-compose up -d --remove-orphans 2>&1; then
+UP_LOG=/run/huly/up.log
+if ! /usr/local/bin/docker-compose up -d --remove-orphans 2>&1 | tee "${UP_LOG}"; then
     failures=$(( $(cat "${UP_FAILURES_FILE}" 2>/dev/null || echo 0) + 1 ))
     echo "${failures}" > "${UP_FAILURES_FILE}"
     bashio::log.error "docker-compose up failed (attempt ${failures} of ${MAX_UP_FAILURES})"
 
-    # Name the service that failed and show its last lines. 137/143 are the
-    # services compose stopped after the failure.
-    while read -r svc code; do
-        [[ -z "${svc}" || "${code}" == 0 || "${code}" == 137 || "${code}" == 143 ]] && continue
-        bashio::log.error "Service '${svc}' exited with code ${code}. Its last lines:"
-        /usr/local/bin/docker-compose logs --no-color --no-log-prefix --tail 5 "${svc}" 2>&1 \
+    # Show the last lines of the container compose blames. Its exit code is no
+    # guide: under the restart policy it reads 0 while the container restarts.
+    for name in $(grep -oE 'failed to start: container [^ ]+|failure of Container [^ ]+' "${UP_LOG}" \
+                  | awk '{print $NF}' | sort -u || true); do
+        bashio::log.error "Container '${name}' failed. Its last lines:"
+        docker logs --tail 5 "${name}" 2>&1 \
             | while IFS= read -r line; do bashio::log.error "  ${line}"; done || true
-    done < <(/usr/local/bin/docker-compose ps -a --status exited --format '{{.Service}} {{.ExitCode}}' 2>/dev/null || true)
+    done
 
     [[ -f "${CR_ALERT}" ]] && cr_alert_stop
     if (( failures >= MAX_UP_FAILURES )); then

@@ -21,12 +21,6 @@ for dir in /data/huly /data/huly/cockroach /data/huly/cockroach-certs \
     bashio::log.debug "Created directory: ${dir}"
 done
 
-# One-time migration: clean up old Redpanda data directory (replaced by Kafka)
-if [[ -d /data/huly/kafka ]]; then
-    bashio::log.info "Cleaning up legacy Redpanda data directory (replaced by Kafka)..."
-    rm -rf /data/huly/kafka
-fi
-
 # ---------------------------------------------------------------------------
 # Resolve credentials: config UI value > existing secrets file > auto-generate
 # ---------------------------------------------------------------------------
