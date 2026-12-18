@@ -26,6 +26,35 @@ if [[ ! -f /data/huly/nginx.conf ]]; then
     exit 1
 fi
 
+# CockroachDB writes this file when it stops on a corrupt read, and will not
+# start while it exists. Rebuilding the stack around it only loops.
+CR_ALERT=/data/huly/cockroach/auxiliary/_CRITICAL_ALERT.txt
+UP_FAILURES_FILE=/run/huly/up_failures
+MAX_UP_FAILURES=3
+mkdir -p /run/huly
+
+# Stop the container with an error. The Supervisor's watchdog retries it up
+# to 5 times with backoff, then gives up and leaves the app stopped.
+fatal_stop() {
+    local line
+    while IFS= read -r line; do bashio::log.error "${line}"; done <<< "$1"
+    echo 1 > /run/s6-linux-init-container-results/exitcode
+    /run/s6/basedir/bin/halt
+    # Idle, not exit: halt stops this service, and finish removes the stack.
+    exec sleep infinity
+}
+
+cr_alert_stop() {
+    local err
+    err=$(grep -m1 'Error:' "${CR_ALERT}" 2>/dev/null | sed 's/^[[:space:]]*//') || true
+    fatal_stop "CockroachDB refuses to start: it stopped on a corrupt read and left ${CR_ALERT#/data/}.
+${err:-}
+Huly stays stopped until this is resolved. Nothing in the database has been changed.
+See \"CockroachDB refuses to start\" in this app's Documentation tab."
+}
+
+[[ -f "${CR_ALERT}" ]] && cr_alert_stop
+
 # Pull images if needed (first run or version change)
 CURRENT_VERSION="${HULY_VERSION:-unknown}"
 PULLED_VERSION=""
@@ -55,12 +84,33 @@ fi
 # Start the stack in detached mode so compose container logs don't flood HA.
 # S6 needs a foreground process, so we keep alive with a health monitor loop.
 bashio::log.info "Starting Huly services..."
-/usr/local/bin/docker-compose up -d --remove-orphans 2>&1
+UP_LOG=/run/huly/up.log
+if ! /usr/local/bin/docker-compose up -d --remove-orphans 2>&1 | tee "${UP_LOG}"; then
+    failures=$(( $(cat "${UP_FAILURES_FILE}" 2>/dev/null || echo 0) + 1 ))
+    echo "${failures}" > "${UP_FAILURES_FILE}"
+    bashio::log.error "docker-compose up failed (attempt ${failures} of ${MAX_UP_FAILURES})"
 
-if [[ $? -ne 0 ]]; then
-    bashio::log.error "docker-compose up failed"
+    # Show the last lines of the container compose blames. Its exit code is no
+    # guide: under the restart policy it reads 0 while the container restarts.
+    for name in $(grep -oE 'failed to start: container [^ ]+|failure of Container [^ ]+' "${UP_LOG}" \
+                  | awk '{print $NF}' | sort -u || true); do
+        # Not `docker logs`: Alpine's docker CLI segfaults on aarch64 (docker/cli#4900).
+        svc=$(curl -s --unix-socket /var/run/docker.sock "http://localhost/containers/${name}/json" \
+            | jq -r '.Config.Labels["com.docker.compose.service"] // empty' 2>/dev/null) || true
+        bashio::log.error "Container '${name}' failed. Its last lines:"
+        [[ -n "${svc}" ]] || continue
+        /usr/local/bin/docker-compose logs --no-color --no-log-prefix --tail 5 "${svc}" 2>&1 \
+            | while IFS= read -r line; do bashio::log.error "  ${line}"; done || true
+    done
+
+    [[ -f "${CR_ALERT}" ]] && cr_alert_stop
+    if (( failures >= MAX_UP_FAILURES )); then
+        fatal_stop "Huly's services failed to start ${failures} times in a row; stopping instead of retrying.
+The lines above name the service that failed. Restart the app once it is fixed."
+    fi
     exit 1
 fi
+rm -f "${UP_FAILURES_FILE}"
 
 bashio::log.info "Huly services started in background"
 bashio::log.info "Use 'docker compose -f /data/huly/compose.yml logs -f' on the host to view service logs"
@@ -68,7 +118,10 @@ bashio::log.info "Use 'docker compose -f /data/huly/compose.yml logs -f' on the 
 # Health monitor — keeps S6 service alive and periodically checks compose stack
 HEALTH_INTERVAL=30
 while true; do
-    sleep "${HEALTH_INTERVAL}"
+    sleep "${HEALTH_INTERVAL}" & wait $!
+
+    # A corrupt read while running: Docker restarts cockroach forever otherwise.
+    [[ -f "${CR_ALERT}" ]] && cr_alert_stop
 
     # Count running compose containers
     RUNNING=$(/usr/local/bin/docker-compose ps --status running -q 2>/dev/null | wc -l)

@@ -52,8 +52,11 @@ fi
 
 # Phase 2: Run docker-compose down to remove stopped containers and networks.
 # Since containers are already stopped, this is fast — it just cleans up.
+# -v removes the anonymous volumes of image VOLUMEs nothing is mounted on
+# (kafka has two). Without it each restart left two more behind: 52,716 on
+# one device. All data is bind-mounted, and the stack has no named volumes.
 if cd /data/huly 2>/dev/null; then
-    /usr/local/bin/docker-compose down --remove-orphans --timeout 10 2>&1 \
+    /usr/local/bin/docker-compose down -v --remove-orphans --timeout 10 2>&1 \
         | while IFS= read -r line; do bashio::log.debug "${line}"; done
     bashio::log.debug "docker-compose down completed"
 else
@@ -70,7 +73,7 @@ if [[ -n "${REMAINING}" ]]; then
     for cid in ${REMAINING}; do
         bashio::log.debug "Force-removing container ${cid:0:12}..."
         curl -s --unix-socket "${DOCKER_SOCK}" \
-            -X DELETE "http://localhost/containers/${cid}?force=true" \
+            -X DELETE "http://localhost/containers/${cid}?force=true&v=true" \
             2>/dev/null || true
     done
 fi
