@@ -162,6 +162,35 @@ All 14 internal services communicate over a private Docker network. Only the ngi
 - Review the app logs for specific service errors
 - Ensure there is sufficient free disk space
 
+After three failed starts in a row the app stops itself and logs which service
+failed, rather than rebuilding the stack every 30 seconds. Restart it once the
+cause is fixed.
+
+### CockroachDB refuses to start
+CockroachDB stops when a read fails its checksum, and writes
+`cockroach/auxiliary/_CRITICAL_ALERT.txt` so it does not start on bad data.
+The app then stops with that error. A bad read is not always bad data: memory
+or the disk's read path can fail once. To check, with the app stopped:
+
+1. Take a partial backup of just this app (Settings → System → Backups). That
+   is your copy of the data as it is now.
+2. From a shell with Docker access (the Advanced SSH app with protection mode
+   off), verify every data file read-only. `<repo>` is the prefix of the app's
+   slug, as in `docker ps` (`app_<repo>_huly`):
+   ```bash
+   D=/mnt/data/supervisor/apps/data/<repo>_huly/huly/cockroach
+   docker run --rm --network none --entrypoint sh -v "$D:/in:ro" \
+     mirror.gcr.io/cockroachdb/cockroach:latest-v24.2 -c \
+     'for f in /in/*.sst; do /cockroach/cockroach debug pebble sstable check "$f"; done'
+   ```
+   A good file prints only its name.
+3. If every file passes, remove the alert and start the app:
+   ```bash
+   docker run --rm --network none --entrypoint rm -v "$D:/in" \
+     mirror.gcr.io/cockroachdb/cockroach:latest-v24.2 /in/auxiliary/_CRITICAL_ALERT.txt
+   ```
+   If a file fails, restore a backup taken before the date in the alert.
+
 ### Cannot access Docker socket
 Ensure protection mode is disabled in the app configuration.
 

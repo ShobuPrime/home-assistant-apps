@@ -12,6 +12,9 @@
 # Every container of the stack is marked as started by an app for itself.
 # A Docker manager goes by this label to leave them out of its lists: they
 # are this app's to start and stop.
+#
+# Data is bind-mounted only. services.d/huly/finish runs `down -v`, which
+# would delete any named volume added here.
 x-labels: &app-managed
   io.github.shobuprime.app-managed: "true"
 
