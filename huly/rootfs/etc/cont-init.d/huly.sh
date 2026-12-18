@@ -137,13 +137,7 @@ fi
 # spawned via Docker Compose are created by the HOST Docker daemon, so their
 # bind-mount paths must reference the real host path, not the container path.
 #
-# In HAOS, docker inspect returns a path like /mnt/data/supervisor/apps/data/<slug>
-# which IS the real host path. In some setups it may return /supervisor/apps/data/<slug>
-# which needs a /mnt/data prefix.
-#
-# Strategy: get the inspect path, check if it already starts with DockerRootDir's
-# parent (indicating it's already a full host path), then try prefixed candidates
-# only if needed. Verify each candidate with a Docker volume bind test.
+# docker inspect gives that path: on HAOS /mnt/data/supervisor/apps/data/<slug>.
 #
 # NOTE: We avoid Alpine's docker-cli entirely (segfaults on aarch64, docker/cli#4900).
 HOST_DATA_PATH=""
@@ -183,91 +177,17 @@ for CONTAINER_ID in ${PROC_CID} ${HAOS_CID} ${HAOS_CID_LEGACY} ${CONTAINER_HOSTN
     fi
 done
 
-# Step 2: Get DockerRootDir to derive the data partition prefix.
-DOCKER_ROOT_DIR=""
-DOCKER_INFO=$(curl -s --unix-socket /var/run/docker.sock \
-    "http://localhost/info" 2>/dev/null) || true
-if [[ -n "${DOCKER_INFO}" ]]; then
-    DOCKER_ROOT_DIR=$(echo "${DOCKER_INFO}" | jq -r '.DockerRootDir // empty' 2>/dev/null) || true
-    bashio::log.debug "DockerRootDir: '${DOCKER_ROOT_DIR}'"
-fi
-
-# Step 3: Build candidate paths and test each by creating a temporary volume.
-# A successful volume create with bind mount proves Docker daemon can access it.
-#
-# IMPORTANT: If MOUNT_SOURCE already starts with a known prefix (e.g. /mnt/data),
-# skip prepending that prefix to avoid doubled paths like /mnt/data/mnt/data/...
-if [[ -n "${MOUNT_SOURCE}" ]]; then
-    # Derive the data partition prefix from DockerRootDir (e.g. /mnt/data/docker → /mnt/data)
-    DATA_PREFIX=""
-    if [[ "${DOCKER_ROOT_DIR}" == */docker ]]; then
-        DATA_PREFIX="${DOCKER_ROOT_DIR%/docker}"
-    fi
-
-    # Build list of prefixes to try (most specific first), but skip any prefix
-    # that MOUNT_SOURCE already starts with to prevent doubling.
-    PREFIXES=""
-    if [[ -n "${DATA_PREFIX}" ]] && [[ "${MOUNT_SOURCE}" != "${DATA_PREFIX}"* ]]; then
-        PREFIXES="${DATA_PREFIX}"
-    fi
-    if [[ "${MOUNT_SOURCE}" != /mnt/data* ]]; then
-        PREFIXES="${PREFIXES} /mnt/data"
-    fi
-    # Always try no prefix last (in case the path works directly)
-    PREFIXES="${PREFIXES} "
-
-    TEST_VOL_NAME="huly_path_test_$$"
-    for prefix in ${PREFIXES}; do
-        CANDIDATE="${prefix}${MOUNT_SOURCE}"
-        bashio::log.debug "Testing candidate path: '${CANDIDATE}'"
-
-        # Try to create a Docker volume bound to this path
-        VOL_RESULT=$(curl -s --unix-socket /var/run/docker.sock \
-            -X POST -H "Content-Type: application/json" \
-            -d "$(jq -n --arg name "${TEST_VOL_NAME}" --arg dev "${CANDIDATE}" \
-                '{Name: $name, Driver: "local", DriverOpts: {type: "none", o: "bind", device: $dev}}')" \
-            "http://localhost/volumes/create" 2>/dev/null) || true
-
-        # Check if the volume was created (no error message)
-        VOL_ERROR=$(echo "${VOL_RESULT}" | jq -r '.message // empty' 2>/dev/null) || true
-        if [[ -z "${VOL_ERROR}" ]]; then
-            HOST_DATA_PATH="${CANDIDATE}"
-            bashio::log.info "Verified host data path: ${HOST_DATA_PATH}"
-            # Clean up test volume
-            curl -s --unix-socket /var/run/docker.sock \
-                -X DELETE "http://localhost/volumes/${TEST_VOL_NAME}" 2>/dev/null || true
-            break
-        else
-            bashio::log.debug "Path '${CANDIDATE}' failed: ${VOL_ERROR}"
-            # Clean up failed volume attempt just in case
-            curl -s --unix-socket /var/run/docker.sock \
-                -X DELETE "http://localhost/volumes/${TEST_VOL_NAME}" 2>/dev/null || true
-        fi
-    done
-
-    # If prefixed candidates all failed, try MOUNT_SOURCE directly (it may already
-    # be the correct full host path, as is common on recent HAOS).
-    if [[ -z "${HOST_DATA_PATH}" ]]; then
-        bashio::log.debug "Prefixed candidates failed, testing MOUNT_SOURCE directly: '${MOUNT_SOURCE}'"
-        VOL_RESULT=$(curl -s --unix-socket /var/run/docker.sock \
-            -X POST -H "Content-Type: application/json" \
-            -d "$(jq -n --arg name "${TEST_VOL_NAME}" --arg dev "${MOUNT_SOURCE}" \
-                '{Name: $name, Driver: "local", DriverOpts: {type: "none", o: "bind", device: $dev}}')" \
-            "http://localhost/volumes/create" 2>/dev/null) || true
-        VOL_ERROR=$(echo "${VOL_RESULT}" | jq -r '.message // empty' 2>/dev/null) || true
-        if [[ -z "${VOL_ERROR}" ]]; then
-            HOST_DATA_PATH="${MOUNT_SOURCE}"
-            bashio::log.info "MOUNT_SOURCE works directly as host path: ${HOST_DATA_PATH}"
-        fi
-        curl -s --unix-socket /var/run/docker.sock \
-            -X DELETE "http://localhost/volumes/${TEST_VOL_NAME}" 2>/dev/null || true
-    fi
-fi
+# Step 2: Docker reports a bind mount's Source as the daemon sees it, which is
+# the path compose must give it. Earlier releases also tried DockerRootDir's
+# parent and /mnt/data as prefixes, "verified" with a bind volume create. That
+# create never checks the path, so the first prefix always won: on a host whose
+# DockerRootDir is /var/lib/docker it produced /var/lib/<source>, which does
+# not exist, and nginx's config mount failed.
+HOST_DATA_PATH="${MOUNT_SOURCE}"
 
 if [[ -z "${HOST_DATA_PATH}" || "${HOST_DATA_PATH}" == "/" ]]; then
     bashio::log.error "Could not determine host path for /data — volume mounts will fail."
     bashio::log.error "Mount source from inspect: '${MOUNT_SOURCE}'"
-    bashio::log.error "DockerRootDir: '${DOCKER_ROOT_DIR}'"
     bashio::log.error "Falling back to mount source path (may not work)."
     HOST_DATA_PATH="${MOUNT_SOURCE:-/data}"
 else

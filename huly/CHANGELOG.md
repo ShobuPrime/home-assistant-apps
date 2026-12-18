@@ -7,6 +7,7 @@ _2026-12-18_
 - **The app no longer leaks Docker volumes.** Each restart of the stack left two empty anonymous volumes behind from the Kafka image. On one device a restart loop left 52,716 in eight days. Stopping the stack now removes them. Volumes already left behind stay until you run `docker volume prune`.
 - **A damaged CockroachDB no longer loops.** When CockroachDB has stopped on a corrupt read, the app logs one clear error and stops, instead of rebuilding the whole stack every 30 seconds. DOCS.md, "CockroachDB refuses to start", explains how to check the data and start again.
 - After three failed starts in a row, the app stops and logs which service failed and its last lines.
+- The app takes the host path of its data folder from Docker as is. It used to try prefixed guesses first and accept the first one without checking it, which on some Docker hosts gave a path that did not exist, so nginx could not start. This also ends the test volume it created and deleted on every start.
 - Startup no longer logs "Cleaning up legacy Redpanda data directory" every time. Kafka keeps its data inside its own container, so that folder was always empty.
 
 Same Huly as 0.7.426.
