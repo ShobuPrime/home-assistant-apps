@@ -1,5 +1,61 @@
 # Changelog
 
+## 1.0.62
+
+_2026-12-20_
+
+### Changed
+- Updated Dockhand to version 1.0.62
+
+Released: 2026-12-20
+
+## Before you upgrade
+
+This release changes behaviour you may need to check. Read the [upgrade notes for v1.0.62](https://github.com/Finsys/dockhand/blob/v1.0.62/src/lib/data/upgrade-notes.md#1062) before updating, also on [dockhand.pro](https://dockhand.pro/upgrade-notes.html#v1.0.62).
+
+## What's new in v1.0.62
+
+- ✨ images list shows and filters Docker Hardened Image status (hardened, ending soon, end of life)
+- ✨ dedicated Docker Hardened Images browser, with catalog filters and per-image supply-chain details
+- ✨ pick the Docker network the backup helper joins, to reach a repo on a user-defined network (#1942)
+- ✨ review a git stack's changes before a manual deploy with git diff
+- ✨ an in-place backup restore of a git stack keeps it linked to its repository (optional, on by default)
+- ✨ set a static IP address on a container's primary network (#1170)
+- ✨ stack containers get the same edit and actions as in the Containers view (#1989, PR#2026, `MagnanGG`)
+- ✨ Vaultwarden as a secret provider: bulk pull of a folder or collection and bwv:// references (#2005, PR#2035, `jkoehler11`)
+- 🐛 self-update works on hosts that keep the Docker store under a subvolume, such as UGREEN NAS (#2002)
+- 🐛 self-update works on SELinux hosts that run with a label security option (#2003)
+- 🐛 git stacks too large for a Hawser agent now fail with a clear message (#2008)
+- 🐛 the selective-update button is no longer cut off on mobile (#2007)
+- 🐛 locally built images on the containerd image store are no longer checked against a registry (#2009)
+- 🐛 SFTP backups and connection tests work when Dockhand runs as a user with no passwd entry, such as on TrueNAS (#2012)
+- 🐛 git stacks apply an additional env file kept outside the compose or context directory; check its values before updating (#1018)
+- 🐛 Hawser deploys also apply the .env beside the compose file; check its values before updating
+- 🐛 each user's dashboard layout is saved for that user, not shared (#2016)
+- 🐛 start, stop and restart of a git stack keep its additional env file values
+- 🐛 a change to only the additional env file redeploys from webhooks and scheduled syncs
+- 🐛 the git stack view shows variables from the additional env file
+- 🐛 changing a git stack's context directory removes the files the old one put on the host
+- 🐛 deleting a git stack cleans up its stale clone
+- 🐛 copy buttons work over HTTP when other hidden dialogs are on the page (#2023, PR#2024, `golden-willow`)
+- 🐛 editing a backup created via the API with all volumes and an empty selection no longer turns off volume backups (#2027, PR#2028, `rmarinchev`)
+- 🐛 the stack editor shows why a compose file could not be loaded and blocks saving, instead of opening empty (#2022)
+- ✨ set a container's default terminal shell with a dockhand.shell label (#2036)
+- 🐛 relative volume binds in a compose file with Windows line endings are now translated to host paths properly (#2041)
+
+## Docker image
+
+```bash
+docker pull fnsys/dockhand:v1.0.62
+```
+
+Also available as `fnsys/dockhand:latest`
+
+[View on Docker Hub](https://hub.docker.com/r/fnsys/dockhand)
+
+---
+
+
 ## 1.0.61
 
 _2026-12-14_
