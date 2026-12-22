@@ -77,37 +77,65 @@ assets_present() {
     done
 
     if [ -z "$assets" ]; then
+        SKIP_REASON="Could not list the assets of release v${version}"
         return 1
     fi
 
     local arch
     for arch in arm64 x64; do
         if ! echo "$assets" | grep -qx "lemonade-embeddable-${version}-ubuntu-${arch}.tar.gz"; then
-            log "${RED}Missing asset: lemonade-embeddable-${version}-ubuntu-${arch}.tar.gz${NC}" >&2
+            SKIP_REASON="Release v${version} is missing lemonade-embeddable-${version}-ubuntu-${arch}.tar.gz"
+            log "${RED}${SKIP_REASON}${NC}" >&2
             return 1
         fi
     done
 
-    # The web UI is not in the embeddable archive — it is copied out of
-    # upstream's container image at the matching tag (see the Dockerfile's
-    # `webui` stage). If that tag is missing the build would still succeed but
-    # ship no UI, so check it here rather than discover it after merging.
-    local token code
+    resolve_webui_tag "$version"
+}
+
+# Commit a tag points at (GitHub peels annotated tags for /commits/<ref>).
+tag_commit() {
+    gh_api "https://api.github.com/repos/${UPSTREAM_REPO}/commits/$1" | jq -r '.sha // empty'
+}
+
+# HTTP status of upstream's container image at a tag.
+ghcr_code() {
+    curl -s -o /dev/null -w "%{http_code}" \
+        -H "Authorization: Bearer $1" \
+        -H "Accept: application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json" \
+        "https://ghcr.io/v2/lemonade-sdk/lemonade-server/manifests/$2" 2>/dev/null
+}
+
+# Sets WEBUI_TAG: the image tag the Dockerfile's `webui` stage copies the web
+# UI from (it is not in the embeddable archive). Normally v<version>. Upstream
+# promotes a release by tagging the candidate's commit, so when the v<version>
+# image build failed (2026.51.5: apt error upstream, never re-run) the
+# candidate-v<version> image is the same source and is used instead, but only
+# when both tags name the same commit.
+resolve_webui_tag() {
+    local version="$1" token release_sha candidate_sha
+    WEBUI_TAG="v${version}"
+
     token=$(curl -s "https://ghcr.io/token?scope=repository:lemonade-sdk/lemonade-server:pull&service=ghcr.io" 2>/dev/null | jq -r '.token // empty')
     if [ -z "$token" ]; then
         log "${YELLOW}Could not reach ghcr.io to verify the web UI image tag — continuing${NC}" >&2
         return 0
     fi
-    code=$(curl -s -o /dev/null -w "%{http_code}" \
-        -H "Authorization: Bearer ${token}" \
-        -H "Accept: application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json" \
-        "https://ghcr.io/v2/lemonade-sdk/lemonade-server/manifests/v${version}" 2>/dev/null)
-    if [ "$code" != "200" ]; then
-        log "${RED}No container image tagged v${version} — the web UI assets come from there${NC}" >&2
-        return 1
+    [ "$(ghcr_code "$token" "v${version}")" = "200" ] && return 0
+
+    if [ "$(ghcr_code "$token" "candidate-v${version}")" = "200" ]; then
+        release_sha=$(tag_commit "v${version}") || release_sha=""
+        candidate_sha=$(tag_commit "candidate-v${version}") || candidate_sha=""
+        if [ -n "$release_sha" ] && [ "$release_sha" = "$candidate_sha" ]; then
+            log "${YELLOW}No v${version} image; using candidate-v${version} (same commit ${release_sha:0:9})${NC}" >&2
+            WEBUI_TAG="candidate-v${version}"
+            return 0
+        fi
     fi
 
-    return 0
+    SKIP_REASON="Release v${version} has no container image (v${version}, or candidate-v${version} on the same commit) to take the web UI from"
+    log "${RED}${SKIP_REASON}${NC}" >&2
+    return 1
 }
 
 # Function to get changelog for a specific version
@@ -153,6 +181,7 @@ get_current_version() {
 update_files() {
     local new_version="$1"
     local app_path="$2"
+    local webui_tag="$3"
 
     # Update config.yaml
     sed -i "s/^version: \".*\"/version: \"$new_version\"/" "$app_path/config.yaml"
@@ -161,12 +190,14 @@ update_files() {
     # Update build.yaml
     if [ -f "$app_path/build.yaml" ]; then
         sed -i "s/LEMONADE_VERSION: .*/LEMONADE_VERSION: $new_version/" "$app_path/build.yaml"
+        sed -i "s/LEMONADE_WEBUI_TAG: .*/LEMONADE_WEBUI_TAG: $webui_tag/" "$app_path/build.yaml"
         log "${GREEN}${NC} Updated build.yaml"
     fi
 
     # Update Dockerfile
     if [ -f "$app_path/Dockerfile" ]; then
         sed -i "s/ARG LEMONADE_VERSION=.*/ARG LEMONADE_VERSION=$new_version/" "$app_path/Dockerfile"
+        sed -i "s/ARG LEMONADE_WEBUI_TAG=.*/ARG LEMONADE_WEBUI_TAG=$webui_tag/" "$app_path/Dockerfile"
         log "${GREEN}${NC} Updated Dockerfile"
     fi
 
@@ -264,13 +295,23 @@ main() {
     fi
 
     # Don't propose a bump to a release that doesn't ship the archives we build from
+    # A fresh release may still be uploading, so skip quietly for a day; after
+    # that, fail the run. A green run that skipped 2026.51.5 for six days hid
+    # that no update was coming.
     if ! assets_present "$LATEST_VERSION"; then
-        if [ "$JSON_OUTPUT" = "true" ]; then
-            echo "{\"current\": \"$CURRENT_VERSION\", \"latest\": \"$LATEST_VERSION\", \"update_available\": false, \"error\": \"Release v$LATEST_VERSION is missing the embeddable archives this app installs\"}"
-        else
-            log "${YELLOW}Release v$LATEST_VERSION is missing the embeddable archives — skipping${NC}"
+        local published age_h=0 status=0
+        published=$(gh_api "https://api.github.com/repos/${UPSTREAM_REPO}/releases/tags/v${LATEST_VERSION}" | jq -r '.published_at // empty') || published=""
+        if [ -n "$published" ]; then
+            age_h=$(( ($(date +%s) - $(date -d "$published" +%s)) / 3600 ))
         fi
-        exit 0
+        [ "$age_h" -ge 24 ] && status=1
+        if [ "$JSON_OUTPUT" = "true" ]; then
+            jq -nc --arg c "$CURRENT_VERSION" --arg l "$LATEST_VERSION" --arg e "${SKIP_REASON} (released ${age_h}h ago)" \
+                '{current: $c, latest: $l, update_available: false, error: $e}'
+        else
+            log "${YELLOW}${SKIP_REASON} (released ${age_h}h ago) — skipping${NC}"
+        fi
+        exit $status
     fi
 
     log "${YELLOW}Update available: $CURRENT_VERSION -> $LATEST_VERSION${NC}"
@@ -289,7 +330,7 @@ main() {
     fi
 
     log "\n${YELLOW}Applying update...${NC}"
-    update_files "$LATEST_VERSION" "$APP_PATH"
+    update_files "$LATEST_VERSION" "$APP_PATH" "$WEBUI_TAG"
     update_changelog "$LATEST_VERSION" "$APP_PATH" "$CHANGELOG"
 
     log "\n${GREEN}Update complete: $CURRENT_VERSION -> $LATEST_VERSION${NC}"

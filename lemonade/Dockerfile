@@ -1,6 +1,7 @@
 # Global ARGs must be declared before the first FROM
 ARG BUILD_FROM
 ARG LEMONADE_VERSION=2026.50.10
+ARG LEMONADE_WEBUI_TAG=v2026.50.10
 
 # ---------------------------------------------------------------------------
 # Stage 0: Fetch Lemonade
@@ -160,10 +161,12 @@ RUN set -eu \
 # Published for amd64 only. Everything copied from here is architecture
 # independent and nothing in this stage is executed.
 #
-# Pinned to the binaries' version. update-lemonade.sh verifies this tag exists
+# Pinned to the binaries' version: v<version>, or candidate-v<version> when
+# upstream's v image build failed and the candidate is the same commit.
+# update-lemonade.sh picks the tag and verifies it exists
 # before proposing a bump.
 # ---------------------------------------------------------------------------
-FROM --platform=linux/amd64 ghcr.io/lemonade-sdk/lemonade-server:v${LEMONADE_VERSION} AS webui
+FROM --platform=linux/amd64 ghcr.io/lemonade-sdk/lemonade-server:${LEMONADE_WEBUI_TAG} AS webui
 
 # ---------------------------------------------------------------------------
 # Stage 2: Build the Home Assistant bridge

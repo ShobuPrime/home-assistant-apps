@@ -3,3 +3,4 @@ build_from:
   amd64: ghcr.io/hassio-addons/base:21.1.1
 args:
   LEMONADE_VERSION: 2026.50.10
+  LEMONADE_WEBUI_TAG: v2026.50.10

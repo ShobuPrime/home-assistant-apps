@@ -4,6 +4,8 @@
 
 _2026-12-09_
 
+> _Maintenance (2026-12-22):_ Upstream's container image for v2026.51.5 failed to build, so no `v2026.51.5` image exists to copy the web UI from and the update check skipped that release without saying so. The check now falls back to the `candidate-v<version>` image when it is the same commit as the release, and fails the daily run when a release has been unusable for over a day.
+
 ## Headline
 
 - Qwen4 supported on Loom, Gufo, Halogen, and llama.cpp!
