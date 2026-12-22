@@ -251,6 +251,7 @@ jobs:
             - Updated `config.yaml` version
             - Updated `build.yaml` LEMONADE_VERSION
             - Updated `Dockerfile` LEMONADE_VERSION
+            - Set LEMONADE_WEBUI_TAG (`v<version>`, or `candidate-v<version>` on the same commit when upstream's image build failed)
             - Updated documentation files
             - Updated CHANGELOG.md
 

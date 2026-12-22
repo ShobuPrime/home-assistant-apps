@@ -53,6 +53,7 @@ echo -e "Base image: ${YELLOW}${BASE_IMAGE}${NC}"
 # Get app version from build.yaml
 LEMONADE_VERSION=$(grep "LEMONADE_VERSION:" build.yaml | cut -d':' -f2 | tr -d ' ')
 echo -e "Lemonade version: ${YELLOW}${LEMONADE_VERSION}${NC}"
+LEMONADE_WEBUI_TAG=$(grep "LEMONADE_WEBUI_TAG:" build.yaml | cut -d':' -f2 | tr -d ' ')
 
 # Build image name - use local naming convention to avoid Docker Hub pulls
 # For local apps, use local/ prefix
@@ -76,6 +77,7 @@ docker build \
     --build-arg BUILD_REPOSITORY="local" \
     --build-arg BUILD_VERSION="${APP_VERSION}" \
     --build-arg LEMONADE_VERSION="${LEMONADE_VERSION}" \
+    --build-arg LEMONADE_WEBUI_TAG="${LEMONADE_WEBUI_TAG}" \
     -t "${FULL_IMAGE}" \
     .
 

@@ -481,14 +481,23 @@ writable layer.
 
 ### Version Updates
 When updating version:
-1. Update `ARG LEMONADE_VERSION` in Dockerfile
+1. Update `ARG LEMONADE_VERSION` and `ARG LEMONADE_WEBUI_TAG` in Dockerfile
 2. Update `version` in config.yaml
-3. Update version in build.yaml args
+3. Update both in build.yaml args
 4. Test on at least one architecture before committing
 
 Watch for upstream renaming release assets — the app installs
 `lemonade-embeddable-<version>-ubuntu-{arm64,x64}.tar.gz`, and the update
 script verifies that asset exists before proposing a bump.
+
+The web UI is not in that archive; the `webui` stage copies it out of
+upstream's image, tag `LEMONADE_WEBUI_TAG`. That is `v<version>` unless
+upstream's image build for the release tag failed, as it did for 2026.51.5
+(an apt error upstream, never re-run). Then the script uses
+`candidate-v<version>`, and only if the two git tags name the same commit,
+which upstream's promotion guarantees for a real release. With neither, it
+skips the release, and after 24 hours the daily run fails rather than going
+green: 2026.51.5 was skipped for six days by a run that reported success.
 
 Upstream documents breaking path/layout changes per release on the migration
 page: https://github.com/lemonade-sdk/lemonade/wiki/Migration. The update
