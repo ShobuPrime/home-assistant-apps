@@ -81,6 +81,12 @@ it. None of that is reproduced here, so it follows upstream.
   packages (checked on a device, 2026-11-20).
 - **The system CA store is patched in** (`Dockerfile`), in the bundle and in
   `server.js`. The build fails on a use it did not reach.
+- **Node comes from `node:<major>-alpine<release>`, not Alpine's `nodejs`,** on
+  the major upstream's image ships (24). Alpine 3.25, in base 22.0.0, has only
+  Node 26, which `better-sqlite3` 11.7.0 does not compile on. The `native`
+  stage rebuilds that module for musl and loads it; the build fails if it does
+  not load, or if upstream changes Node major. Keep the `alpine` release equal
+  to the base image's.
 - **Dockhand finds its data folder on the host by itself**, from its own
   container's mounts. A relative path in a stack is a host path to the Docker
   daemon, so stacks depend on it. The smoke test deploys a stack with one and
@@ -215,10 +221,14 @@ the host port of 3000.
 **Symptoms:**
 - "Upstream no longer starts /app/server.js"
 - "Unpatched Node root store use"
+- "Upstream Dockhand now runs Node N"
+- `better_sqlite3.node: ... symbol not found` in the `native` stage
 
 **Solution:**
 1. Read upstream's `docker-entrypoint.sh` in the new image and adjust `services.d/dockhand/run`
 2. Extend the `sed` in the Dockerfile to the new use of the root store
+3. Change the `node:` stage to upstream's major
+4. A module that does not load was not rebuilt: read the `npm rebuild` output for skipped scripts or a compile error
 
 ### Issue: Database Errors
 
