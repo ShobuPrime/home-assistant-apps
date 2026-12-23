@@ -49,7 +49,7 @@ The repository uses the `home-assistant/builder` action for automated app builds
 
 Without proper `--docker-hub` and `--image` flags, the builder will generate invalid image tags like `/:version` instead of `username/image:version`.
 
-**The Builder builds each app for one architecture.** `builder.yml` picks amd64 when `build.yaml` has an amd64 base image, and aarch64 under QEMU only otherwise (`hay_cm5_fan`). A green Builder therefore says nothing about arm64 for every other app. To check arm64, build the changed stages on an arm64 machine with no image output: `docker buildx build --output type=cacheonly --target <stage> -`, with the Dockerfile on stdin when the stages copy nothing from the context (done for `lemonade` in PR #103).
+**The Builder builds each app for both architectures, natively**: amd64 on `ubuntu-latest`, aarch64 on `ubuntu-24.04-arm` (free for public repos), as `Build <app> app` and `Build <app> app (aarch64)`. An app with no base image for an architecture in `build.yaml` skips it (`hay_cm5_fan`, no amd64). Every `build.yaml` `args:` entry is passed. The **smoke test still runs one architecture** (amd64, or aarch64 under QEMU when there is no amd64 base), so arm64 is built but not run.
 
 ## Automated PR Management
 
