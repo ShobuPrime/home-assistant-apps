@@ -164,12 +164,20 @@ jobs:
 
   build:
     needs: init
-    runs-on: ubuntu-latest
+    # Each app builds natively for both architectures it ships: amd64 on the
+    # usual runner, aarch64 on GitHub's arm64 runner (free for public repos).
+    # Users build on the device, so an arm64-only failure used to show up
+    # first on a Pi.
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     if: needs.init.outputs.changed == 'true'
-    name: Build ${{ matrix.app }} app
+    # pr-validate's merge gate matches "Build <app> app" exactly and any job
+    # starting with "Build ", so keep the amd64 name as it is.
+    name: Build ${{ matrix.app }} app${{ matrix.arch == 'aarch64' && ' (aarch64)' || '' }}
     strategy:
+      fail-fast: false
       matrix:
         app: ${{ fromJson(needs.init.outputs.changed_apps) }}
+        arch: [amd64, aarch64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -180,42 +188,34 @@ jobs:
         id: config
         run: |
           APP="${{ matrix.app }}"
+          ARCH="${{ matrix.arch }}"
           VERSION=$(grep "^version:" "${APP}/config.yaml" | sed 's/version: *"\(.*\)"/\1/')
+          BASE_IMAGE=$(grep "^  ${ARCH}:" "${APP}/build.yaml" | head -1 | awk '{print $2}')
 
-          # Read architectures from config.yaml
-          ARCHS=$(grep -A10 "^arch:" "${APP}/config.yaml" | grep "^\s*-" | sed 's/.*- //' | tr '\n' ' ')
-          echo "Architectures: ${ARCHS}"
-
-          # Try amd64 first (native on CI runner), fall back to aarch64
-          BASE_IMAGE=$(grep "amd64:" "${APP}/build.yaml" | head -1 | awk '{print $2}')
-          BUILD_ARCH="amd64"
+          # An app that does not ship this architecture has no base image for
+          # it (hay_cm5_fan has no amd64): nothing to build.
           if [ -z "${BASE_IMAGE}" ]; then
-            BASE_IMAGE=$(grep "aarch64:" "${APP}/build.yaml" | head -1 | awk '{print $2}')
-            BUILD_ARCH="aarch64"
+            echo "::notice::${APP} has no ${ARCH} base image in build.yaml; not built for ${ARCH}"
+            echo "skip=true" >> $GITHUB_OUTPUT
+            exit 0
           fi
 
+          echo "skip=false" >> $GITHUB_OUTPUT
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "base_image=${BASE_IMAGE}" >> $GITHUB_OUTPUT
-          echo "build_arch=${BUILD_ARCH}" >> $GITHUB_OUTPUT
-
-      - name: Set up QEMU
-        if: steps.config.outputs.build_arch != 'amd64'
-        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
+        if: steps.config.outputs.skip != 'true'
         uses: docker/setup-buildx-action@v4
 
       - name: Build ${{ matrix.app }} (test mode)
+        if: steps.config.outputs.skip != 'true'
         run: |
           APP="${{ matrix.app }}"
 
-          # Extract version ARG from build.yaml (e.g., DOCKHAND_VERSION, ARCANE_VERSION)
-          VERSION_ARG=$(grep -E '_VERSION:' "${APP}/build.yaml" | head -1 | awk -F: '{print $1}' | xargs)
-          VERSION_VAL=$(grep -E '_VERSION:' "${APP}/build.yaml" | head -1 | awk -F: '{print $2}' | xargs)
-
           BUILD_ARGS=(
             --build-arg "BUILD_FROM=${{ steps.config.outputs.base_image }}"
-            --build-arg "BUILD_ARCH=${{ steps.config.outputs.build_arch }}"
+            --build-arg "BUILD_ARCH=${{ matrix.arch }}"
             --build-arg "BUILD_VERSION=${{ steps.config.outputs.version }}"
             --build-arg "BUILD_NAME=${APP}"
             --build-arg "BUILD_DESCRIPTION=Test build"
@@ -224,24 +224,22 @@ jobs:
             --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           )
 
-          if [ -n "${VERSION_ARG}" ] && [ -n "${VERSION_VAL}" ]; then
-            BUILD_ARGS+=(--build-arg "${VERSION_ARG}=${VERSION_VAL}")
-          fi
+          # Every entry under build.yaml's args:, as the Supervisor passes
+          # them (lemonade has two; taking only the first *_VERSION one left
+          # LEMONADE_WEBUI_TAG to the Dockerfile default).
+          while IFS= read -r arg; do
+            BUILD_ARGS+=(--build-arg "${arg}")
+          done < <(sed -n '/^args:/,/^[^ #]/{/^  [A-Za-z_][A-Za-z0-9_]*:/p}' "${APP}/build.yaml" \
+                     | sed -E 's/^  ([A-Za-z0-9_]+):[[:space:]]*/\1=/; s/[[:space:]]+$//; s/^([^=]+)="(.*)"$/\1=\2/')
 
-          PLATFORM_ARGS=()
-          if [ "${{ steps.config.outputs.build_arch }}" != "amd64" ]; then
-            PLATFORM_ARGS=(--platform "linux/arm64")
-          fi
-
-          echo "Building ${APP} (${{ steps.config.outputs.build_arch }})..."
+          echo "Building ${APP} (${{ matrix.arch }}) with: ${BUILD_ARGS[*]}"
           docker buildx build \
-            "${PLATFORM_ARGS[@]}" \
             "${BUILD_ARGS[@]}" \
             --load \
             -t "test/${APP}:${{ steps.config.outputs.version }}" \
             "./${APP}"
 
-          echo "Build successful: test/${APP}:${{ steps.config.outputs.version }}"
+          echo "Build successful: test/${APP}:${{ steps.config.outputs.version }} (${{ matrix.arch }})"
 
   smoke-test:
     needs: [init, build]
@@ -294,10 +292,6 @@ jobs:
         run: |
           APP="${{ matrix.app }}"
 
-          # Extract the version ARG name from build.yaml (e.g., MUNINNDB_VERSION, ARCANE_VERSION)
-          VERSION_ARG=$(grep -E '_VERSION:' "${APP}/build.yaml" | head -1 | awk -F: '{print $1}' | xargs)
-          VERSION_VAL=$(grep -E '_VERSION:' "${APP}/build.yaml" | head -1 | awk -F: '{print $2}' | xargs)
-
           BUILD_ARGS=(
             --build-arg "BUILD_FROM=${{ steps.config.outputs.base_image }}"
             --build-arg "BUILD_ARCH=${{ steps.config.outputs.build_arch }}"
@@ -310,9 +304,11 @@ jobs:
             --build-arg "TARGETARCH=${{ steps.config.outputs.build_arch }}"
           )
 
-          if [ -n "${VERSION_ARG}" ] && [ -n "${VERSION_VAL}" ]; then
-            BUILD_ARGS+=(--build-arg "${VERSION_ARG}=${VERSION_VAL}")
-          fi
+          # Every entry under build.yaml's args: (see the build job).
+          while IFS= read -r arg; do
+            BUILD_ARGS+=(--build-arg "${arg}")
+          done < <(sed -n '/^args:/,/^[^ #]/{/^  [A-Za-z_][A-Za-z0-9_]*:/p}' "${APP}/build.yaml" \
+                     | sed -E 's/^  ([A-Za-z0-9_]+):[[:space:]]*/\1=/; s/[[:space:]]+$//; s/^([^=]+)="(.*)"$/\1=\2/')
 
           # Use --platform for cross-arch builds, --load to make image available locally
           PLATFORM_ARGS=()
