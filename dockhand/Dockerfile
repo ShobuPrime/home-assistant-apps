@@ -5,6 +5,29 @@ ARG BUILD_FROM
 # Stage 1: Extract Dockhand from official image
 # Dockhand publishes versioned tags as fnsys/dockhand:vX.Y.Z
 FROM mirror.gcr.io/fnsys/dockhand:v${DOCKHAND_VERSION} AS dockhand-source
+RUN node -p 'process.versions.node.split(".")[0]' > /node-major
+
+# Node for Alpine, on the major upstream ships (upstream is glibc). Alpine's own
+# nodejs is Node 26 from 3.25, where better-sqlite3 11.7.0 does not compile.
+FROM mirror.gcr.io/library/node:24-alpine3.25 AS node
+COPY --from=dockhand-source /node-major /upstream-node-major
+RUN mine="$(node -p 'process.versions.node.split(".")[0]')" \
+    && if [ "${mine}" != "$(cat /upstream-node-major)" ]; then \
+        echo "Upstream Dockhand now runs Node $(cat /upstream-node-major), this stage Node ${mine}: change node:${mine}-alpine3.25 to match" >&2; exit 1; \
+    fi
+
+# Upstream's better-sqlite3 is built for glibc; rebuild it for musl. npm 12
+# skips install scripts not named in allow-scripts and only warns (this hid
+# the breakage on the 22.0.0 base), so the module is loaded to prove it built.
+FROM node AS native
+COPY --from=dockhand-source /app /app
+WORKDIR /app
+RUN apk add --no-cache python3 make g++ \
+    && echo "allow-scripts=better-sqlite3" > .npmrc \
+    && npm rebuild better-sqlite3 --build-from-source \
+    && rm .npmrc \
+    && node -e 'new (require("better-sqlite3"))(":memory:").prepare("select 1").get()' \
+    && node -e 'require("argon2")'
 
 # ha-ingress-adapter: makes Dockhand's web UI work under Home Assistant ingress
 # (ha-ingress-adapter/main.go). Built in a stage of the target platform.
@@ -31,8 +54,6 @@ ARG DOCKHAND_VERSION
 
 # Install runtime requirements
 # Upgrade first to resolve base image package version mismatches (e.g. libcrypto3/libssl3)
-# The base image pins musl in /etc/apk/world, which `apk upgrade` respects;
-# naming musl and musl-utils here lifts the pin so g++ (musl-dev) resolves below.
 RUN \
     apk upgrade --no-cache \
     && apk add --no-cache \
@@ -42,37 +63,30 @@ RUN \
         docker-cli \
         docker-cli-buildx \
         docker-cli-compose \
-        nodejs \
-        npm \
+        libgcc \
+        libstdc++ \
         sqlite \
         git \
-        musl \
-        musl-utils \
         openssh-client \
         su-exec \
         tini
 
-# Alpine's Node already trusts the system CA bundle, which `apk upgrade` keeps
-# current. Set explicitly so it still holds if the Node build changes.
+# Node from the stage above, at the path the AppArmor profile allows.
+COPY --from=node /usr/local/bin/node /usr/bin/node
+
+# Use the system CA bundle, which `apk upgrade` keeps current, not Node's
+# compiled-in roots.
 ENV NODE_OPTIONS="--use-openssl-ca"
 
 # Copy Dockhand application from source image, with the script upstream starts
 # it by. That script names /app, where upstream's image keeps the application.
-COPY --from=dockhand-source /app /opt/dockhand
+COPY --from=native /app /opt/dockhand
 COPY --from=dockhand-source /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN ln -s /opt/dockhand /app \
     && mkdir -p /home/dockhand \
     && if ! grep -q '/app/server.js' /usr/local/bin/docker-entrypoint.sh || [ ! -f /app/server.js ]; then \
         echo "Upstream no longer starts /app/server.js: read its docker-entrypoint.sh and adjust services.d/dockhand/run" >&2; exit 1; \
     fi
-
-# Rebuild native Node.js modules for Alpine (musl)
-# Upstream Dockhand uses Wolfi (glibc) — better-sqlite3 native addon
-# compiled against glibc won't load on Alpine's musl libc
-RUN apk add --no-cache --virtual .build-deps python3 make g++ \
-    && cd /opt/dockhand \
-    && npm rebuild better-sqlite3 \
-    && apk del .build-deps
 
 # Dockhand appends `tls.rootCertificates` (Node's compiled-in roots, which
 # NODE_OPTIONS does not change) to a remote environment's custom CA. Use the

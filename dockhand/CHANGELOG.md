@@ -4,6 +4,8 @@
 
 _2026-12-20_
 
+> _Maintenance (2026-12-23):_ Dockhand would not start on base image 22.0.0 (`better_sqlite3.node: fcntl64: symbol not found`). That base's Alpine 3.25 has only Node 26, which `better-sqlite3` 11.7.0 does not compile on, and its npm skipped the rebuild with only a warning, leaving upstream's glibc build. Dockhand now runs on Node 24, the major upstream ships, and the build fails if the module does not load or upstream moves to another Node major. Installs made before 22.0.0 were not affected.
+
 ### Changed
 - Updated Dockhand to version 1.0.62
 
