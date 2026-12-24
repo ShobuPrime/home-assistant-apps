@@ -2,5 +2,5 @@ build_from:
   aarch64: ghcr.io/hassio-addons/base:22.0.0
   amd64: ghcr.io/hassio-addons/base:22.0.0
 args:
-  LEMONADE_VERSION: 2026.51.5
-  LEMONADE_WEBUI_TAG: candidate-v2026.51.5
+  LEMONADE_VERSION: 2026.52.0
+  LEMONADE_WEBUI_TAG: v2026.52.0

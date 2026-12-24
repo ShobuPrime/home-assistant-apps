@@ -1,7 +1,7 @@
 # Global ARGs must be declared before the first FROM
 ARG BUILD_FROM
-ARG LEMONADE_VERSION=2026.51.5
-ARG LEMONADE_WEBUI_TAG=candidate-v2026.51.5
+ARG LEMONADE_VERSION=2026.52.0
+ARG LEMONADE_WEBUI_TAG=v2026.52.0
 
 # ---------------------------------------------------------------------------
 # Stage 0: Fetch Lemonade
