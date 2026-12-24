@@ -1,5 +1,112 @@
 # Changelog
 
+## 2026.52.0
+
+_2026-12-24_
+
+## Headline
+
+- llama.cpp, Gufo, and Loom backends now support parallel requests, allowing up to 8 simultaneous inference calls per loaded model.
+- Reasoning effort selection is now available across llama.cpp, Gufo, and Loom backends with a native API parameter and a dynamic per-model menu in the GUI.
+- API responses include an x_lemonade_context extension with per-request token accounting, showing cached and uncached prompt tokens, slot ID, and per-model context capacity.
+- Context auto-sizing now accounts for multi-GPU setups, distributing context across devices for llama.cpp and enabling tensor-parallel context for vLLM on ROCm.
+- vLLM on ROCm now offers stable and nightly channels, selected with the rocm_channel setting.
+
+## Breaking Changes
+
+- vLLM on ROCm now defaults to the `stable` channel. Existing vLLM installs are kept as the `nightly` bundle, so the next vLLM install or model load downloads the stable bundle (~10 GB). To keep using your existing bundle, run `lemonade config set rocm_channel=nightly`. See the [vLLM ROCm channels guide](https://lemonade-server.ai/docs/guide/configuration/vllm/#rocm-channels).
+- `bin/vllm/rocm` is renamed to `bin/vllm/rocm-nightly` at startup, and `/system-info` now reports separate `rocm-stable` and `rocm-nightly` versions under `vllm`.
+
+## Lemonade Server
+
+| Operating System | Downloads |
+|------------------|-----------|
+| **Windows** | [lemonade.msi](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade.msi) |
+| **Ubuntu 24.04+** | [Launchpad PPA](https://launchpad.net/~lemonade-team/+archive/ubuntu/stable) |
+| **Debian 13 (x86_64)** | [lemonade-server_2026.52.0-debian13_amd64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-server_2026.52.0-debian13_amd64.deb) |
+| **Debian 13 (ARM64)** | [lemonade-server_2026.52.0-debian13_arm64.deb](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-server_2026.52.0-debian13_arm64.deb) |
+| **Fedora 43 (x86_64)** | [lemonade-server-2026.52.0-fc43.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-server-2026.52.0-fc43.x86_64.rpm) |
+| **Fedora 43 (ARM64)** | [lemonade-server-2026.52.0-fc43.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-server-2026.52.0-fc43.aarch64.rpm) |
+| **Fedora 44 (x86_64)** | [lemonade-server-2026.52.0-fc44.x86_64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-server-2026.52.0-fc44.x86_64.rpm) |
+| **Fedora 44 (ARM64)** | [lemonade-server-2026.52.0-fc44.aarch64.rpm](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-server-2026.52.0-fc44.aarch64.rpm) |
+| **macOS** | [Lemonade-2026.52.0-Darwin.pkg](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/Lemonade-2026.52.0-Darwin.pkg) |
+
+> **Other platforms?** See our [Installation Options](https://lemonade-server.ai/docs/guide/install/) for [Docker](https://lemonade-server.ai/docs/guide/install/docker/), [Snap](https://lemonade-server.ai/docs/guide/install/ubuntu/#__tabbed_2_3), [Arch](https://lemonade-server.ai/docs/guide/install/arch/), [Debian](https://lemonade-server.ai/docs/guide/install/), and more.
+
+## Embeddable Lemonade
+
+Portable binaries for bundling into your own installer. Run `lemond ./` as a subprocess.
+
+| Platform | Download |
+|----------|----------|
+| **Ubuntu x64** | [lemonade-embeddable-2026.52.0-ubuntu-x64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-embeddable-2026.52.0-ubuntu-x64.tar.gz) |
+| **Ubuntu arm64** | [lemonade-embeddable-2026.52.0-ubuntu-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-embeddable-2026.52.0-ubuntu-arm64.tar.gz) |
+| **Windows x64** | [lemonade-embeddable-2026.52.0-windows-x64.zip](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-embeddable-2026.52.0-windows-x64.zip) |
+| **macOS arm64** | [lemonade-embeddable-2026.52.0-macos-arm64.tar.gz](https://github.com/lemonade-sdk/lemonade/releases/download/v2026.52.0/lemonade-embeddable-2026.52.0-macos-arm64.tar.gz) |
+
+---
+
+## What's Changed
+
+Thanks `PCAssistSoftware`, `RedFox-Fr`, `anditherobot`, `bitgamma`, `blackdeathdrow`, `dougmaitelli`, `fl0rianr`, `github-actions`, `iswaryaalex`, `meghsat`, `mike2307`, `sreeram-11`, `superm1`, `zaneni6` for your awesome contributions to this release!
+
+<details>
+<summary>Click to expand changelog</summary>
+
+* fix(server, GUI3): Router JSON loading GUI errors by `meghsat` in https://github.com/lemonade-sdk/lemonade/pull/4445
+* feat(server): expose request-scoped context telemetry across LLM backends by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4403
+* bump TheNoise, add Ideogram 4.6 by `bitgamma` in https://github.com/lemonade-sdk/lemonade/pull/4459
+* feat(server): parallel requests per backend by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4448
+* fix: Allow inference on resident models during other model loads by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4464
+* feat(vllm): stable and nightly ROCm channels by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4387
+* fix(anthropic): relay prefill heartbeats as ping events in /v1/messages by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4457
+* fix(server): quote whole command for cmd.exe in Windows run_command by `zaneni6` in https://github.com/lemonade-sdk/lemonade/pull/4460
+* fix(docker): document NPU passthrough and report NPU permission denied by `zaneni6` in https://github.com/lemonade-sdk/lemonade/pull/4463
+* make windows build long-path safe by `bitgamma` in https://github.com/lemonade-sdk/lemonade/pull/4474
+* fix(flm): forward FastFlowLM output at the info log level by `zaneni6` in https://github.com/lemonade-sdk/lemonade/pull/4461
+* fix(vllm): forward the served model name for user models by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4472
+* fix: container download progress display and layout overflow by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4386
+* Fix Markdown tables in the configuration guide by `anditherobot` in https://github.com/lemonade-sdk/lemonade/pull/4429
+* Launchpad CI: ARM64 builds in the build image, safer upgrade test, keep PPA .debs in the image by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4468
+* Tests: wait out Hugging Face rate limits, fix omni image test sampling by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4467
+* CI hygiene: time limits, App checks concurrency, Devlab cache check, more apt retries by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4470
+* CI: retry the Windows OpenSSL install, pin Python test dependencies by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4471
+* fix(GUI3): Reject ctx size filter when the backend doesn't support it by `meghsat` in https://github.com/lemonade-sdk/lemonade/pull/4479
+* feat(docker): support container backends through host Podman by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4388
+* Update llama.cpp to b13171 by `github-actions`[bot] in https://github.com/lemonade-sdk/lemonade/pull/4487
+* Update vLLM ROCm bundle: nightly by `github-actions`[bot] in https://github.com/lemonade-sdk/lemonade/pull/4490
+* chore(flm): bump FLM to v1.0.16 by `zaneni6` in https://github.com/lemonade-sdk/lemonade/pull/4483
+* fix(strata): keep the bundled server keyless when STRATA_API_KEY is set by `blackdeathdrow` in https://github.com/lemonade-sdk/lemonade/pull/4430
+* feat(loom): add system backend using loom-serve from PATH by `superm1` in https://github.com/lemonade-sdk/lemonade/pull/4473
+* fix(server): fetch /v1/model/info in cloud discovery by `mike2307` in https://github.com/lemonade-sdk/lemonade/pull/4311
+* feat: add thinking effort support by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4364
+* Mirror Strata backend releases to ModelScope by `iswaryaalex` in https://github.com/lemonade-sdk/lemonade/pull/4491
+* fix(loom): allow bundle memory prewarm size by `dougmaitelli` in https://github.com/lemonade-sdk/lemonade/pull/4419
+* feat(app): show model location on the Files tab by `PCAssistSoftware` in https://github.com/lemonade-sdk/lemonade/pull/4476
+* test: only assert the test model's own result in test_037 and retry its transient registry errors by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4500
+* CI: check the saved PPA debs on both architectures before publishing, pin the stable upgrade baseline by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4495
+* fix(auto-tune): account for multi-GPU memory when sizing context by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4443
+* fix(bench): remove trailing assistant message from code-debug scenario by `RedFox-Fr` in https://github.com/lemonade-sdk/lemonade/pull/4446
+* CI: install PPA-only runtime packages from the build artifact by `sreeram-11` in https://github.com/lemonade-sdk/lemonade/pull/4469
+* Hide experimental backend models until backend installation by `fl0rianr` in https://github.com/lemonade-sdk/lemonade/pull/4512
+* bump TheNoise v0.20.1 by `bitgamma` in https://github.com/lemonade-sdk/lemonade/pull/4518
+
+</details>
+
+## New Contributors
+* `dougmaitelli` made their first contribution in https://github.com/lemonade-sdk/lemonade/pull/4419
+* `PCAssistSoftware` made their first contribution in https://github.com/lemonade-sdk/lemonade/pull/4476
+* `RedFox-Fr` made their first contribution in https://github.com/lemonade-sdk/lemonade/pull/4446
+
+**Full Changelog**: https://github.com/lemonade-sdk/lemonade/compare/v2026.51.5...v2026.52.0
+
+---
+
+> Windows installers and embeddable binaries are signed. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See our [Code Signing Policy](https://github.com/lemonade-sdk/lemonade#code-signing-policy).
+
+---
+
+
 ## 2026.51.5
 
 _2026-12-22_
