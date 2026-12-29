@@ -128,14 +128,14 @@ class Checks:
     def moves_around(self):
         before = len(self.c.loads)
         self.p.js("document.querySelector('a[href=\"/containers\"]').click()")
-        self.p.wait("location.pathname === '/containers' && !!document.querySelector('a[href^=\"/containers/\"]')")
+        self.p.wait("location.pathname === '/containers' && !!document.querySelector('a[href^=\"/containers/\"]:not([href=\"/containers/new\"])')")
         self.check('a sidebar link changes screen without loading a page', len(self.c.loads) == before, self.c.loads[before:])
         marked = self.p.js("(document.querySelector('a[href=\"/containers\"][aria-current=page]') || {}).innerText || ''")
         self.check('the sidebar marks the current screen', 'Containers' in marked, marked)
         self.shot('containers')
 
     def follows_logs(self):
-        self.p.js("""(() => { const all = [...document.querySelectorAll('a[href^="/containers/"]')];
+        self.p.js("""(() => { const all = [...document.querySelectorAll('a[href^="/containers/"]:not([href="/containers/new"])')];
             (all.find(a => (a.innerText || '').replace(/\\s+/g, '') === %s) || all[0]).click(); })()""" % json.dumps(self.args.container))
         self.p.wait("location.pathname.startsWith('/containers/') && !!document.querySelector('[role=tab]')")
         self.c.idle(1)
