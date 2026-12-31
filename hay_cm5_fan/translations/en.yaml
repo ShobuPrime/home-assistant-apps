@@ -64,4 +64,5 @@ configuration:
     name: Log level
     description: >-
       How much detail the controller writes to its log. Leave on "info" unless
-      you are troubleshooting, in which case use "debug" or "trace".
+      you are troubleshooting. With "debug" or "trace" the status tables are
+      logged every minute instead of once an hour.

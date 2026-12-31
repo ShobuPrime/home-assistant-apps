@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0
+
+_2026-12-31_
+
+- **Far fewer writes to the device's storage.** The app opened a new MQTT connection for every value it published, and the Mosquitto app logs three lines for each. On one Yellow that was 17,000 log lines an hour, more than all other apps together. It now keeps one connection open.
+- The status tables are logged at start and then once an hour instead of every minute. Set `log_level` to `debug` to have them every minute again.
+- Values and attributes that have not changed are no longer sent again. Entities, their IDs and how often they update are the same.
+- When the app stops without warning, its entities now become unavailable by themselves. When the broker restarts, everything is published again.
+- Built with Go 1.27.5.
+
 ## 1.4.0
 
 _2026-11-19_

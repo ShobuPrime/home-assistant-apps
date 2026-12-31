@@ -82,6 +82,22 @@ stdin, `docker start -ai` with the script on stdin, `docker rm -f`. The SSH
 app's own container can open the tty but not gpiomem.
 `tests/fan-control-test.sh` runs the same logic with no hardware.
 
+### MQTT: one connection, held by `fan-mqtt`
+
+The daemon talks to the broker through `fan-mqtt/` (Go, stdlib only), a
+coprocess that answers `ok`, `new` or `err` to one line per message. Until 1.5.0
+each value was a `mosquitto_pub` of its own: up to twenty connections per poll,
+three broker log lines each, 17,000 an hour on the Yellow, and journald writes
+about 13 KB to storage per line.
+
+- `new` means the broker may have lost its retained messages: publish
+  discovery and every value again.
+- An answer never waits for a connection. The poll loop also controls the fan.
+- The last will sets `hay_cm5_fan/status` to `offline`, so there is no need to
+  repeat `online` every cycle.
+- Do not go back to `mosquitto_pub` for anything periodic. The smoke test
+  counts the app's connections on the broker.
+
 ### Temperature Reading
 
 CPU temperature is read from `/sys/class/hwmon/hwmon0/temp1_input` (millidegrees Celsius). The path is configurable in case hwmon numbering changes.
@@ -100,6 +116,7 @@ All temperature sensors include `state_class: measurement` and `device_class: te
 - **`/rootfs/etc/services.d/cm5-fan/`**: Service definition with `run` (daemon) and `finish` (crash handler)
 - **`/rootfs/usr/share/hay_cm5_fan/fan-control.sh`**: how the fan line is driven (`set_fan`, method selection, watchdog); sourced by `run`. Under `usr/share`, not `usr/lib`: the repo's `.gitignore` ignores every `lib/` directory, so a file there is never committed and the image is built without it
 - **`/fan-uart-hold/`**: Go helper that holds a serial break; stdlib only
+- **`/fan-mqtt/`**: Go helper that holds the MQTT connection; stdlib only
 - **`/tests/fan-control-test.sh`**: tests `fan-control.sh` with fake GPIO tools and the real helper on a pty
 
 ### Critical Files

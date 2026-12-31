@@ -4,11 +4,17 @@ ARG BUILD_FROM
 # fan's pin (rootfs/usr/share/hay_cm5_fan/fan-control.sh). Built in a stage of
 # the target platform, like the other apps' Go helpers: no build argument has
 # to name the architecture.
-FROM mirror.gcr.io/library/golang:1.27.3-alpine AS helper-builder
+FROM mirror.gcr.io/library/golang:1.27.5-alpine AS helper-builder
 WORKDIR /src
 COPY fan-uart-hold/go.mod fan-uart-hold/*.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /fan-uart-hold . \
     && test -x /fan-uart-hold
+
+# fan-mqtt: the daemon's one MQTT connection
+WORKDIR /src-mqtt
+COPY fan-mqtt/go.mod fan-mqtt/*.go ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /fan-mqtt . \
+    && test -x /fan-mqtt
 
 FROM $BUILD_FROM
 
@@ -32,10 +38,9 @@ RUN apk upgrade --no-cache \
         curl \
         jq \
         libgpiod \
-        mosquitto-clients \
         raspberrypi-utils-vcgencmd
 
-COPY --from=helper-builder /fan-uart-hold /usr/bin/fan-uart-hold
+COPY --from=helper-builder /fan-uart-hold /fan-mqtt /usr/bin/
 
 # Copy root filesystem
 COPY rootfs /

@@ -1678,6 +1678,17 @@ case "${SLUG}" in
         done
         pass "Daemon stable for 50s (single start, no respawn)"
 
+        # The broker logs three lines per connection and journald writes them
+        # all to the device's storage. Publishing discovery alone is a dozen
+        # messages, so a connection per message shows here without hardware.
+        # The checks in this script connect from inside the broker's container.
+        CONNECTIONS=$(docker logs "${MQTT_NAME}" 2>&1 | grep 'New connection from' | grep -vcE 'from (127\.|::1|\[::1)' || true)
+        if [ "${CONNECTIONS}" -ge 1 ] && [ "${CONNECTIONS}" -le 3 ]; then
+            pass "The app keeps one MQTT connection (${CONNECTIONS} seen by the broker)"
+        else
+            fail "The app opened ${CONNECTIONS} MQTT connections in its first minute (want 1 to 3)"
+        fi
+
         # Validate the retained MQTT discovery configs the daemon published:
         # every unit_of_measurement must be valid for its device_class, and the
         # degree sign must be real UTF-8 (catches the '°C' double-escape).
