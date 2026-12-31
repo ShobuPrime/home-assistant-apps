@@ -85,4 +85,4 @@ Got questions or found a bug? Please open an issue on the GitHub repository.
 
 ## Version
 
-Currently running Arcane 3.5.1
+Currently running Arcane 3.6.0
