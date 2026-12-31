@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.426.5
+
+_2026-12-31_
+
+- **Newer versions of three services Huly runs on, for their security fixes:** nginx 1.21.3 to 1.30.9, Elasticsearch 7.14.2 to 7.17.28, Kafka 4.1.1 to 4.3.2. The old ones are from 2021 and 2025 and had 39 critical entries in a scan between them, the new ones have one.
+- The first start after this update takes longer: the new images are downloaded, and Elasticsearch converts its data. After that it cannot go back to 7.14.2, so make a backup first if you may want to return to an older version of this app.
+
+Same Huly as 0.7.426.
+
 ## 0.7.426.4
 
 _2026-12-18_

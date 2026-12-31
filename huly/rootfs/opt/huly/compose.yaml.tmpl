@@ -22,7 +22,7 @@ name: ${DOCKER_NAME}
 services:
   nginx:
     labels: *app-managed
-    image: "mirror.gcr.io/library/nginx:1.21.3"
+    image: "mirror.gcr.io/library/nginx:1.30.9-alpine"
     # No host port binding — the app container bridges HA ingress (port 4859)
     # to this nginx via the compose network using socat.
     volumes:
@@ -69,7 +69,7 @@ services:
   # Apache Kafka in KRaft mode is fully Kafka-wire-protocol compatible.
   kafka:
     labels: *app-managed
-    image: mirror.gcr.io/apache/kafka:4.1.1
+    image: mirror.gcr.io/apache/kafka:4.3.2
     container_name: kafka
     environment:
       KAFKA_NODE_ID: 1
@@ -116,7 +116,7 @@ services:
 
   elastic:
     labels: *app-managed
-    image: "mirror.gcr.io/library/elasticsearch:7.14.2"
+    image: "mirror.gcr.io/library/elasticsearch:7.17.28"
     user: "1000:1000"
     command: |
       /bin/sh -c "./bin/elasticsearch-plugin list | grep -q ingest-attachment || yes | ./bin/elasticsearch-plugin install --silent ingest-attachment;
