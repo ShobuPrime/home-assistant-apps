@@ -1,0 +1,20 @@
+# Files with known vulnerabilities that only somebody else's release can fix.
+# security_scan.py counts what matches here but does not open an issue for it.
+#
+#   <app or *>  <file or image, * allowed>  <worst severity accepted>  <until>  <why>
+#
+# Above that severity, or after the date, a finding counts as ours again. When
+# a date passes: look for a newer upstream version, then move the date or
+# remove the line. Where the version is chosen here, name it, so that another
+# version is looked at afresh.
+*                 usr/bin/tempio                          high      2027-06-30  base image's template tool; no app calls it
+portainer_ee_lts  opt/portainer/*                         high      2027-03-31  upstream's binaries, new releases checked daily
+portainer_ee_sts  opt/portainer/*                         critical  2027-03-31  upstream's binaries; grpc-gateway in 2.44.0
+dockhand          opt/dockhand/node_modules/*             high      2027-03-31  upstream's npm packages, new releases checked daily
+huly              usr/local/bin/docker-compose            high      2027-03-31  Docker's binary, the newest release at each build
+huly              mirror.gcr.io/hardcoreeng/*             critical  2027-03-31  Huly's own images, new releases checked daily
+huly              mirror.gcr.io/library/nginx:*           high      2027-03-31  Alpine packages in the newest stable image
+huly              mirror.gcr.io/pgsty/silo*               high      2027-03-31  no fixed version is chosen; the pull takes the newest
+huly              mirror.gcr.io/library/elasticsearch:7.17.28   critical  2027-03-31  Java packages; 7.17.28 is the last 7.17
+huly              mirror.gcr.io/apache/kafka:4.3.2            critical  2027-03-31  Alpine's brotli in 4.3.2
+huly              mirror.gcr.io/cockroachdb/cockroach:*   critical  2027-03-31  a newer major has to be reached in steps

@@ -123,6 +123,25 @@ restriction, so it reliably triggers both PR Validation and Builder workflows.
 
 When it opens an issue for a new release, it closes the older `haos-update` issues that nobody has commented on: once the device has moved on, their checklist can no longer be run. An older issue with comments records a finding, so it stays open and the new issue links to it.
 
+### Security Scan
+
+**File:** [`.github/workflows/security-scan.yml`](workflows/security-scan.yml)
+
+**Trigger:** Daily at 5:30 AM UTC (or manual via workflow_dispatch; from another branch it writes only the run summary)
+
+**What it does:**
+1. Runs govulncheck on every Go module, against the Go version in its app's Dockerfile
+2. Builds every app and scans the image with Trivy, and the images named in compose templates (high and critical, only what has a fix)
+3. Leaves out what only upstream can fix, listed in [`security-upstream.txt`](security-upstream.txt) with a worst severity and an end date
+4. Opens or updates one issue (label `security-scan`, assigned to the owner), and closes it when nothing is left. It comments only when the list changes
+
+An app that cannot be built or scanned is listed too. It would not install on
+a device either, and nothing else notices that after a merge.
+
+PR Validation runs the govulncheck part on the Go modules of apps whose Go
+code or Dockerfile a PR changes, and fails on a finding. Images are not
+scanned in PRs, so an upstream finding never holds back an update.
+
 ### Huly upstream compose watch
 
 **File:** [`.github/workflows/update-huly.yml`](workflows/update-huly.yml), job `upstream-compose`

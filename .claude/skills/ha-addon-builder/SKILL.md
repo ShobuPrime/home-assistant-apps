@@ -516,6 +516,7 @@ Before considering the app complete, verify:
 - [ ] README.md has correct architecture shields (only aarch64 and amd64)
 - [ ] CLAUDE.md accurately describes the app's architecture and critical details
 - [ ] Local build succeeds: `cd <app> && ./build.sh`
+- [ ] No known vulnerabilities this repository can fix: `.github/scripts/scan-app-image.sh <app> amd64 /tmp/scan`, and `security_scan.py go` for its Go code. Upstream's own go in `.github/security-upstream.txt` (see the `ha-security-updates` skill)
 
 ## Existing Cron Schedule Reference
 
@@ -533,8 +534,9 @@ As of last update, the occupied slots were:
 - 4:00 AM UTC - MuninnDB updates
 - 4:15 AM UTC - HAOS release watch
 - 4:30 AM UTC - Lemonade updates
+- 5:30 AM UTC - Security scan
 
-Pick an unoccupied slot (5:00 or 5:30 AM UTC). Always re-run the grep above rather than trusting this list — new apps claim slots.
+Pick an unoccupied slot (5:00 AM UTC). Always re-run the grep above rather than trusting this list — new apps claim slots.
 
 Pick an unoccupied slot (e.g., 4:00, 4:30, 5:00 AM UTC). Always verify with the grep above since new apps may have claimed slots since this list was written.
 

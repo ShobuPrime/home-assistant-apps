@@ -217,6 +217,7 @@ Existing schedule:
 - 2:00 AM UTC - Portainer LTS + STS
 - 3:00 AM UTC - Arcane + Dockhand
 - 3:30 AM UTC - Huly
+- 5:30 AM UTC - Security scan (`security-scan.yml`, see the `ha-security-updates` skill)
 
 New apps should use unoccupied slots: 4:00, 4:30, 5:00 AM UTC, etc.
 

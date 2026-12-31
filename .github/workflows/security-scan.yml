@@ -1,0 +1,171 @@
+name: Security Scan
+
+on:
+  schedule:
+    # Run daily at 5:30 AM UTC, after the update workflows
+    - cron: '30 5 * * *'
+  workflow_dispatch:
+    # From another branch it only writes the summary, never the issue
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+
+jobs:
+  discover:
+    name: List what to scan
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.list.outputs.apps }}
+      expect: ${{ steps.list.outputs.expect }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: List apps, modules and images
+        id: list
+        run: |
+          set -euo pipefail
+          apps='[]'
+          expect=()
+          for config in */config.yaml; do
+            app="${config%/config.yaml}"
+            arch=amd64
+            grep -q '^  amd64:' "${app}/build.yaml" || arch=aarch64
+            apps="$(jq -c --arg app "${app}" --arg arch "${arch}" '. + [{app: $app, arch: $arch}]' <<< "${apps}")"
+            expect+=("image-${app}")
+            images="$(.github/scripts/security_scan.py images "${app}")"
+            for image in ${images}; do
+              expect+=("image-$(sed 's/[^A-Za-z0-9_.-]/_/g' <<< "${app}-${image}")")
+            done
+          done
+          for mod in $(git ls-files '*go.mod'); do
+            expect+=("go-$(dirname "${mod}" | tr / _)")
+          done
+          echo "apps=${apps}" >> "$GITHUB_OUTPUT"
+          echo "expect=${expect[*]}" >> "$GITHUB_OUTPUT"
+
+  go:
+    name: Go code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Run govulncheck on every module
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          # Exit 1 is a finding, which the report job handles. 2 is a failure.
+          .github/scripts/security_scan.py go --out results || [ $? -eq 1 ]
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-go
+          path: results
+
+  image:
+    name: Image ${{ matrix.app }}
+    needs: discover
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.discover.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and scan
+        run: .github/scripts/scan-app-image.sh "${{ matrix.app }}" "${{ matrix.arch }}" results
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.app }}
+          path: results
+          if-no-files-found: ignore
+
+  report:
+    name: Report
+    needs: [discover, go, image]
+    if: always() && needs.discover.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: results
+
+      - name: Write the report
+        id: report
+        env:
+          EXPECT: ${{ needs.discover.outputs.expect }}
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          # shellcheck disable=SC2086
+          .github/scripts/security_scan.py report results --expect ${EXPECT} > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open, update or close the issue
+        if: github.ref_name == github.event.repository.default_branch
+        uses: actions/github-script@v9
+        env:
+          ACTION: ${{ steps.report.outputs.action }}
+          FINGERPRINT: ${{ steps.report.outputs.fingerprint }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            // One issue at a time. The body is rewritten every day; a comment,
+            // which is what notifies, only when what needs doing has changed.
+            const { owner, repo } = context.repo;
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const mark = `<!-- security-scan ${process.env.FINGERPRINT} -->`;
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', labels: 'security-scan', per_page: 100,
+            });
+            const issue = open.find(i => !i.pull_request && i.user.login === 'github-actions[bot]');
+
+            if (process.env.ACTION !== 'true') {
+              if (!issue) return;
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number, body: `Nothing left to fix: ${run}`,
+              });
+              await github.rest.issues.update({
+                owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed',
+              });
+              return;
+            }
+
+            const body = [
+              require('fs').readFileSync('report.md', 'utf8'),
+              'How to fix these: `.claude/skills/ha-security-updates/SKILL.md`. '
+                + 'This issue closes itself when a scan finds nothing to fix.',
+              `_Last scan: ${run}_`,
+              mark,
+            ].join('\n\n');
+            if (!issue) {
+              await github.rest.issues.create({
+                owner, repo, title: 'Security scan: something to fix', body,
+                labels: ['security-scan'], assignees: [owner],
+              });
+              return;
+            }
+            const changed = !(issue.body || '').includes(mark);
+            await github.rest.issues.update({ owner, repo, issue_number: issue.number, body });
+            if (changed) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number,
+                body: `What needs fixing has changed, see the list above. Scan: ${run}`,
+              });
+            }
