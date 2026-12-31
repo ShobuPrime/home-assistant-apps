@@ -60,4 +60,4 @@ fi
 bashio::log.info "Starting Dockge on port ${DOCKGE_PORT}..."
 cd /app || exit 1
 # Dockge runs from its TypeScript source, as upstream's image does.
-exec tsx /app/backend/index.ts
+exec /app/node_modules/.bin/tsx /app/backend/index.ts

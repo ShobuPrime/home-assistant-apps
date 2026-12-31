@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0.2
+
+_2026-12-31_
+
+- Built with Go 1.26.12 and Node.js 24. Node.js 20 no longer gets security fixes.
+- Built with `golang.org/x/net` 0.65.0 and `golang.org/x/crypto` 0.62.0. The versions MuninnDB 0.13.0 asks for have known vulnerabilities.
+- **Fewer writes to the device's storage.** MuninnDB logged every request, including the health check's two a minute. Set `log_level` to `debug` to log requests again.
+
+Same MuninnDB as 0.13.0.
+
 ## 0.13.0.1
 
 _2026-11-20_

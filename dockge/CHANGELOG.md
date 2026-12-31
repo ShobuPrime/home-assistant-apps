@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0.3
+
+_2026-12-31_
+
+- Built with Go 1.27.5, which fixes known vulnerabilities in the HTTP code this app uses (GO-2026-6859, 7037, 7049, 7051, 7052).
+- **Dockge's packages have their security fixes.** Dockge 1.5.0 is from March 2025 and so were the packages in it. A scan found 12 critical and 277 high severity entries in the image. The app now installs the packages itself, at fixed versions, and leaves out the tools Dockge only needs to build its web page. The scan finds no critical ones now. Dockge itself is unchanged.
+- The app is about 200 MB smaller to store.
+- Runs on Node.js 22.24.0, the current security release.
+- The filter that hides Home Assistant's containers has been checked against Docker 29.10, which Home Assistant OS 19.0 ships.
+
+Same Dockge as 1.5.0.
+
 ## 1.5.0.2
 
 _2026-11-20_

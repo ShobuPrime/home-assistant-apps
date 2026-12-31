@@ -1,5 +1,5 @@
 ARG BUILD_FROM
-ARG GO_VERSION=1.27.3-alpine
+ARG GO_VERSION=1.27.5-alpine
 
 # ---------------------------------------------------------------------------
 # Stage 1: build the Go binary

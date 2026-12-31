@@ -7,7 +7,7 @@ ARG MUNINNDB_VERSION=0.13.0
 # NO dependency on MUNINNDB_VERSION — cached permanently until Go base
 # image changes.
 # ---------------------------------------------------------------------------
-FROM mirror.gcr.io/library/golang:1.26-bookworm AS glibc-provider
+FROM mirror.gcr.io/library/golang:1.26.12-bookworm AS glibc-provider
 
 RUN mkdir -p /glibc-libs \
     && ARCH="$(uname -m)" \
@@ -33,7 +33,7 @@ RUN mkdir -p /glibc-libs \
 # Stage 2: Clone source and fetch ONNX assets
 # Shared base for both web and Go build stages.
 # ---------------------------------------------------------------------------
-FROM mirror.gcr.io/library/golang:1.26-bookworm AS source
+FROM mirror.gcr.io/library/golang:1.26.12-bookworm AS source
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl make ca-certificates \
@@ -56,7 +56,7 @@ RUN make fetch-model _ort-linux-${TARGETARCH}
 # Runs independently from the Go build. npm ci + vite build are isolated
 # here so the Go compilation doesn't wait on them.
 # ---------------------------------------------------------------------------
-FROM mirror.gcr.io/library/node:20-bookworm-slim AS web-builder
+FROM mirror.gcr.io/library/node:24-bookworm-slim AS web-builder
 
 WORKDIR /src/web
 
@@ -78,10 +78,18 @@ FROM source AS builder
 # Copy built web assets from the web-builder stage
 COPY --from=web-builder /src/web/static/dist ./web/static/dist
 
-# Build the server binary WITH local assets embedded
+# Build the server binary WITH local assets embedded.
+# MuninnDB 0.13.0 asks for older versions of these two, with known
+# vulnerabilities. Raised, never lowered, so a newer release keeps its own.
 RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/go/pkg/mod \
-    go build -tags localassets -ldflags="-s -w" -o /muninndb-server ./cmd/muninn/...
+    for want in golang.org/x/net@v0.65.0 golang.org/x/crypto@v0.62.0; do \
+        have="$(go list -m -f '{{.Version}}' "${want%@*}")" || exit 1; \
+        if [ "$(printf '%s\n' "${have}" "${want#*@}" | sort -V | tail -n 1)" != "${have}" ]; then \
+            go get "${want}" || exit 1; \
+        fi; \
+    done \
+    && go build -tags localassets -ldflags="-s -w" -o /muninndb-server ./cmd/muninn/...
 
 # ---------------------------------------------------------------------------
 # Stage 5: Runtime image

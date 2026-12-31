@@ -1,6 +1,6 @@
 name: "Portainer EE (STS)"
 description: "Manage your Docker environment with Portainer Enterprise Edition (Short Term Support)"
-version: "2.44.0.2"
+version: "2.44.0.3"
 slug: "portainer_ee_sts"
 init: false
 ingress: true
@@ -13,7 +13,7 @@ arch:
   - amd64
 startup: services
 boot: auto
-watchdog: tcp://[HOST]:[PORT:9000]/api/status
+watchdog: tcp://[HOST]:[PORT:9000]/api/system/status
 ports:
   8000/tcp: 8000
   9000/tcp: 9000
