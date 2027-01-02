@@ -89,6 +89,12 @@ The repository includes comprehensive automation for managing pull requests:
 - A new release's issue closes the older ones nobody has written on, since their checklist can no longer be run. One with comments stays open and is linked from the new issue. **Run the checklist; do not just close it.** 18.5's sat unread for five days while `hay_cm5_fan` could no longer drive its GPIO (#86)
 - Smoke tests additionally run each app confined by its own `apparmor.txt` when the CI runner supports AppArmor
 
+### Security Scan
+- Daily (`security-scan.yml`): builds and scans every app, the images it pulls at runtime and its Go code. One `security-scan` issue, assigned to the owner, says what to fix, and which app could not be built. It closes itself
+- A PR that touches an app's Go code or Dockerfile fails on a reachable vulnerability, judged against the Go version in that Dockerfile
+- What only upstream can fix is in `.github/security-upstream.txt`, each line with a worst severity and an end date
+- Nothing is fixed automatically: `.claude/skills/ha-security-updates/SKILL.md` has the procedure
+
 ### Auto-merge
 - Automatically merges PRs created by github-actions[bot] that pass all validations
 - Requires `automated` and `validation-passed` labels
@@ -690,4 +696,5 @@ from there, and could not create projects.
 - Always test apps locally before pushing to the repository
 - Follow Home Assistant app best practices
 - Keep dependencies up to date
+- After changing or adding a dependency, scan for known vulnerabilities (`ha-security-updates` skill)
 - Document all configuration options clearly

@@ -437,6 +437,16 @@ jobs:
             exit 1
           fi
 
+      # Against the Go version in the app's Dockerfile, so a PR that changes
+      # an app's Go code cannot ship a standard library with known holes. The
+      # daily security-scan.yml covers what this PR did not touch.
+      - name: Known vulnerabilities in changed Go modules
+        run: |
+          set -euo pipefail
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          .github/scripts/security_scan.py go \
+            --changed-from "origin/${{ needs.resolve-context.outputs.base_ref }}"
+
   lint-yaml:
     name: Lint YAML Files
     runs-on: ubuntu-latest
