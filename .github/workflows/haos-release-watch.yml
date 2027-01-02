@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check latest HAOS release and open tracking issue
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -59,7 +59,8 @@ jobs:
               '- [ ] Huly compose stack fully up: `sudo docker ps` shows the `huly_ha-*` services, web UI answers on :4859',
               '- [ ] Socket sanity per docker-socket app: `sudo docker exec <addon> curl -s --unix-socket /run/docker.sock http://localhost/_ping` returns `OK`',
               '- [ ] No add-on is being restarted by the Supervisor watchdog (`sudo docker logs hassio_supervisor | grep -i watchdog`)',
-              '- [ ] hay_cm5_fan MQTT entities still report (no `Unknown` sensors)',
+              '- [ ] hay_cm5_fan MQTT entities still report (no `Unknown` sensors), and its log does not say `Cannot control the fan`',
+              '- [ ] `ha-docker-filter` does not log that dockerd speaks a newer API than it was reviewed for (Arcane, Dockhand, Dockge). If it does, read the Docker API changelog for new list endpoints',
               '',
               '_Opened automatically by the HAOS Release Watch workflow._',
             ].join('\n');

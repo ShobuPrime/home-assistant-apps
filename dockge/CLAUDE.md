@@ -2,6 +2,21 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+
+## Dockge's packages come from `npm/`
+
+Upstream's image has packages from March 2025 and its frontend build tools
+(1.5.0 is the last release). The Dockerfile drops them and runs `npm ci` with
+`npm/package.json` and `npm/package-lock.json`: upstream's list without
+`devDependencies` and `scripts`, with `express`, `mysql2`, `yaml` and `tsx`
+moved up within their major version, and `overrides` for nested ones.
+
+- To refresh: `npm audit fix --package-lock-only` in `npm/`, then the smoke
+  test. `npm audit` always names `tar`: only installing uses it, and the
+  Dockerfile deletes it, `node-gyp` and npm afterwards.
+- `tar` 8 breaks the SQLite module's installer, so it stays at 7.
+- When Dockge releases again, start over from its `package.json`.
+
 ## Project Overview
 
 This is a Home Assistant App for Dockge, a Docker Compose stack manager. It

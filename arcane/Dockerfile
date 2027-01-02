@@ -3,7 +3,7 @@ ARG BUILD_FROM
 # ha-arcane-ingress: makes Arcane's web UI work under Home Assistant ingress
 # (ha-arcane-ingress/main.go). Built in a stage of the target platform, like
 # the other apps' Go helpers.
-FROM mirror.gcr.io/library/golang:1.27.3-alpine AS ingress-builder
+FROM mirror.gcr.io/library/golang:1.27.5-alpine AS ingress-builder
 WORKDIR /src
 COPY ha-arcane-ingress/go.mod ha-arcane-ingress/*.go ha-arcane-ingress/shim.js ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ha-arcane-ingress . \
@@ -11,7 +11,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ha-arcane-ingress . \
 
 # ha-docker-filter: keeps Home Assistant's containers out of what Arcane lists
 # (ha-docker-filter/main.go).
-FROM mirror.gcr.io/library/golang:1.27.3-alpine AS filter-builder
+FROM mirror.gcr.io/library/golang:1.27.5-alpine AS filter-builder
 WORKDIR /src
 COPY ha-docker-filter/go.mod ha-docker-filter/*.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ha-docker-filter . \

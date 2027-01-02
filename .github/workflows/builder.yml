@@ -28,7 +28,7 @@ jobs:
       all_apps: ${{ steps.all_apps.outputs.apps }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.head_sha || '' }}
           fetch-depth: 0
@@ -180,7 +180,7 @@ jobs:
         arch: [amd64, aarch64]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.head_sha || '' }}
 
@@ -252,7 +252,7 @@ jobs:
         app: ${{ fromJson(needs.init.outputs.changed_apps) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.head_sha || '' }}
 

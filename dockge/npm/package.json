@@ -1,0 +1,47 @@
+{
+  "name": "dockge",
+  "version": "1.5.0",
+  "type": "module",
+  "engines": {
+    "node": ">= 22.14.0"
+  },
+  "dependencies": {
+    "@homebridge/node-pty-prebuilt-multiarch": "0.11.14",
+    "@inventage/envsubst": "^0.16.0",
+    "@louislam/sqlite3": "~15.1.6",
+    "bcryptjs": "~2.4.3",
+    "check-password-strength": "~2.0.10",
+    "command-exists": "~1.2.9",
+    "compare-versions": "~6.1.1",
+    "composerize": "~1.7.1",
+    "croner": "~8.1.2",
+    "dayjs": "~1.11.13",
+    "dotenv": "~16.3.2",
+    "express": "^4.22.3",
+    "express-static-gzip": "~2.1.8",
+    "http-graceful-shutdown": "~3.1.14",
+    "jsonwebtoken": "^9.0.2",
+    "jwt-decode": "~3.1.2",
+    "knex": "~2.5.1",
+    "limiter-es6-compat": "~2.1.2",
+    "mysql2": "^3.27.0",
+    "promisify-child-process": "~4.1.2",
+    "redbean-node": "~0.3.3",
+    "semver": "^7.7.1",
+    "socket.io": "~4.8.1",
+    "socket.io-client": "~4.8.1",
+    "timezones-list": "~3.0.3",
+    "ts-command-line-args": "~2.5.1",
+    "tsx": "^4.23.18",
+    "type-fest": "~4.3.3",
+    "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": "^2.0.0",
+    "node-gyp": "^12.0.0",
+    "glob": "^15.0.20",
+    "lodash": "^4.18.0",
+    "tar": "^7.5.24",
+    "picomatch": "^2.3.2"
+  }
+}

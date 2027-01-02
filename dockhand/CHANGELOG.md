@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.62.1
+
+_2026-12-31_
+
+- Built with Go 1.27.5, which fixes known vulnerabilities in the HTTP code this app uses (GO-2026-6859, 7037, 7049, 7051, 7052).
+- The filter that hides Home Assistant's containers has been checked against Docker 29.10, which Home Assistant OS 19.0 ships.
+
+Same Dockhand as 1.0.62.
+
 ## 1.0.62
 
 _2026-12-20_
