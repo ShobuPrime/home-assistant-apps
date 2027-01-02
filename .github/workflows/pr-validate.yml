@@ -355,7 +355,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.27.3'
+          go-version: '1.27.5'
           cache: false
 
       # A helper used by several apps is copied into each, because an app is

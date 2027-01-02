@@ -117,7 +117,7 @@ On HAOS 18.5 and later the fan runs whenever the app is stopped, whatever this i
 ### Option: `log_level`
 
 - `trace`: Show every detail
-- `debug`: Shows detailed debug information
+- `debug`: Shows detailed debug information, and the status tables every minute instead of every hour
 - `info`: Normal events (default)
 - `warning`: Exceptional occurrences that are not errors
 - `error`: Runtime errors
