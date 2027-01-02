@@ -69,6 +69,9 @@ PREV_CPU_IDLE=0
 PREV_CPU_TOTAL=0
 CPU_UTIL_PCT=0
 LAST_REPORTED_UTIL=""
+LAST_REPORTED_GOVERNOR=""
+LAST_REPORTED_GPIO=""
+declare -A LAST_ATTRS=()
 VCGENCMD_AVAILABLE=false
 
 # ==============================================================================
@@ -87,6 +90,56 @@ MQTT_HOST=""
 MQTT_PORT=""
 MQTT_USER=""
 MQTT_PASS=""
+
+# One connection for as long as the daemon runs. A mosquitto_pub per value was
+# up to twenty connections per poll, and the broker logs three lines for each.
+MQTT_PID="" MQTT_IN="" MQTT_OUT=""
+MQTT_NEW_SESSION=false
+
+# Start fan-mqtt, which connects first and only then answers.
+mqtt_start() {
+    mqtt_stop
+    coproc FAN_MQTT {
+        export MQTT_HOST MQTT_PORT MQTT_USER MQTT_PASS
+        export MQTT_STATUS_TOPIC="hay_cm5_fan/status"
+        exec /usr/bin/fan-mqtt 2>/dev/null
+    }
+    # bash unsets FAN_MQTT when the helper ends, which `set -u` would trip on.
+    MQTT_PID="${FAN_MQTT_PID:-}" MQTT_OUT="${FAN_MQTT[0]:-}" MQTT_IN="${FAN_MQTT[1]:-}"
+    mqtt_ask "?"
+}
+
+mqtt_stop() {
+    [ -n "${MQTT_PID}" ] || return 0
+    kill "${MQTT_PID}" 2>/dev/null || true
+    wait "${MQTT_PID}" 2>/dev/null || true
+    MQTT_PID="" MQTT_IN="" MQTT_OUT=""
+}
+
+# Send one request line and read its answer. Fails, and never blocks for long,
+# when the broker or the helper is gone.
+mqtt_ask() {
+    local answer=""
+    [ -n "${MQTT_PID}" ] && kill -0 "${MQTT_PID}" 2>/dev/null || return 1
+    # Writing to a helper that has just died must be an error, not a SIGPIPE.
+    trap '' PIPE
+    if ! printf '%s\n' "$1" 2>/dev/null >&"${MQTT_IN}"; then
+        trap - PIPE
+        return 1
+    fi
+    trap - PIPE
+    # An answer that comes after we stopped waiting would be taken for the next
+    # one, so a helper that is too slow is replaced.
+    if ! read -r -t 10 -u "${MQTT_OUT}" answer 2>/dev/null; then
+        mqtt_stop
+        return 1
+    fi
+    case "${answer}" in
+        ok)  return 0 ;;
+        new) MQTT_NEW_SESSION=true; return 0 ;;
+        *)   return 1 ;;
+    esac
+}
 
 # Probe the Supervisor MQTT service and, if usable, latch MQTT_AVAILABLE=true.
 # Returns 0 when MQTT is usable, 1 otherwise. $1="quiet" suppresses the
@@ -114,10 +167,7 @@ setup_mqtt() {
         MQTT_USER=$(echo "${mqtt_info}" | jq -r '.data.username')
         MQTT_PASS=$(echo "${mqtt_info}" | jq -r '.data.password')
 
-        # Test connection
-        if mosquitto_pub -h "${MQTT_HOST}" -p "${MQTT_PORT}" \
-            -u "${MQTT_USER}" -P "${MQTT_PASS}" \
-            -t "hay_cm5_fan/status" -m "online" 2>/dev/null; then
+        if mqtt_start; then
             MQTT_AVAILABLE=true
             bashio::log.info "MQTT connected: ${MQTT_HOST}:${MQTT_PORT}"
             bashio::log.info "Entities will use MQTT discovery (unique IDs enabled)"
@@ -155,20 +205,16 @@ setup_mqtt_with_retry() {
 }
 
 mqtt_pub() {
-    local topic=$1
-    local payload=$2
-    # ${3:-} (not ${3}) because bashio runs under `set -u`: state/attribute
-    # publishes call this with only 2 args, so a bare $3 is an unbound
-    # variable and aborts the whole daemon.
-    local retain_flag=""
-    [ "${3:-}" = "retain" ] && retain_flag="-r"
+    # fan-mqtt takes one message per line, so a newline cannot be sent.
+    local retain=0
+    # ${3:-} (not ${3}) because bashio runs under `set -u`: a bare $3 is an
+    # unbound variable when it is left out, and aborts the whole daemon.
+    [ "${3:-}" = "retain" ] && retain=1
     # Returns non-zero on failure so publish_state() can hold its change-gate
     # cache back. Callers must never let that status escape unhandled: bashio
     # runs under `set -e` and a transient broker error must not kill the
     # thermal-control daemon (fan safety > telemetry).
-    mosquitto_pub -h "${MQTT_HOST}" -p "${MQTT_PORT}" \
-        -u "${MQTT_USER}" -P "${MQTT_PASS}" \
-        -t "${topic}" -m "${payload}" ${retain_flag} 2>/dev/null
+    mqtt_ask "${retain}"$'\t'"$1"$'\t'"${2//$'\n'/ }"
 }
 
 # Rate-limited failure logging. A broker or Core outage would otherwise emit one
@@ -359,8 +405,11 @@ publish_state() {
             publish_failure_log "MQTT publish of ${object_id} failed"
             return 1
         fi
-        if [ -n "${attrs_json}" ]; then
-            mqtt_pub "hay_cm5_fan/${object_id}/attributes" "${attrs_json}" retain || true
+        # Most attributes never change (unit, icon, source path).
+        if [ -n "${attrs_json}" ] && [ "${LAST_ATTRS[${object_id}]:-}" != "${attrs_json}" ]; then
+            if mqtt_pub "hay_cm5_fan/${object_id}/attributes" "${attrs_json}" retain; then
+                LAST_ATTRS[${object_id}]="${attrs_json}"
+            fi
         fi
         return 0
     else
@@ -410,7 +459,8 @@ cleanup() {
 
     # Publish offline status via MQTT
     if [ "${MQTT_AVAILABLE}" = "true" ]; then
-        mqtt_pub "hay_cm5_fan/status" "offline" retain
+        mqtt_pub "hay_cm5_fan/status" "offline" retain || true
+        mqtt_stop
     fi
 
     rm -rf "${SENSOR_CACHE_DIR}" 2>/dev/null
@@ -519,6 +569,15 @@ tbl_row() {
     echo "${result}"
 }
 
+# The tables are 32 lines. Every minute that was 46,000 lines a day, each one
+# written to the device's storage by journald, so they are logged at start and
+# then hourly, or every minute with log_level debug.
+REPORT_TO_LOG=true
+report_line() {
+    [ "${REPORT_TO_LOG}" = "true" ] || return 0
+    bashio::log.info "$@"
+}
+
 # ── Combined status report: GPIO pinout + thermal ──
 print_status_report() {
     # ── Capture GPIO info ──
@@ -554,19 +613,19 @@ print_status_report() {
     local W_RS=$(max_len "Status" "$R1_RS" "$R2_RS" "$R3_RS" "$R4_RS" "$R5_RS")
 
     # ── Render GPIO table ──
-    bashio::log.info ""
-    bashio::log.info "  Yellow 10-Pin GPIO Header (J11) -- Pin 1 = square pad"
-    bashio::log.info ""
-    bashio::log.info "$(tbl_border $W_LS $W_LN $W_LF $W_LP $W_RP $W_RF $W_RN $W_RS)"
-    bashio::log.info "$(tbl_row "Status" $W_LS "Name" $W_LN "Function" $W_LF "Pin" $W_LP "Pin" $W_RP "Function" $W_RF "Name" $W_RN "Status" $W_RS)"
-    bashio::log.info "$(tbl_border $W_LS $W_LN $W_LF $W_LP $W_RP $W_RF $W_RN $W_RS)"
-    bashio::log.info "$(tbl_row "$R1_LS" $W_LS "$R1_LN" $W_LN "$R1_LF" $W_LF "$R1_LP" $W_LP "$R1_RP" $W_RP "$R1_RF" $W_RF "$R1_RN" $W_RN "$R1_RS" $W_RS)"
-    bashio::log.info "$(tbl_row "$R2_LS" $W_LS "$R2_LN" $W_LN "$R2_LF" $W_LF "$R2_LP" $W_LP "$R2_RP" $W_RP "$R2_RF" $W_RF "$R2_RN" $W_RN "$R2_RS" $W_RS)"
-    bashio::log.info "$(tbl_row "$R3_LS" $W_LS "$R3_LN" $W_LN "$R3_LF" $W_LF "$R3_LP" $W_LP "$R3_RP" $W_RP "$R3_RF" $W_RF "$R3_RN" $W_RN "$R3_RS" $W_RS)"
-    bashio::log.info "$(tbl_row "$R4_LS" $W_LS "$R4_LN" $W_LN "$R4_LF" $W_LF "$R4_LP" $W_LP "$R4_RP" $W_RP "$R4_RF" $W_RF "$R4_RN" $W_RN "$R4_RS" $W_RS)"
-    bashio::log.info "$(tbl_row "$R5_LS" $W_LS "$R5_LN" $W_LN "$R5_LF" $W_LF "$R5_LP" $W_LP "$R5_RP" $W_RP "$R5_RF" $W_RF "$R5_RN" $W_RN "$R5_RS" $W_RS)"
-    bashio::log.info "$(tbl_border $W_LS $W_LN $W_LF $W_LP $W_RP $W_RF $W_RN $W_RS)"
-    bashio::log.info "  ${active} active, ${avail} available"
+    report_line ""
+    report_line "  Yellow 10-Pin GPIO Header (J11) -- Pin 1 = square pad"
+    report_line ""
+    report_line "$(tbl_border $W_LS $W_LN $W_LF $W_LP $W_RP $W_RF $W_RN $W_RS)"
+    report_line "$(tbl_row "Status" $W_LS "Name" $W_LN "Function" $W_LF "Pin" $W_LP "Pin" $W_RP "Function" $W_RF "Name" $W_RN "Status" $W_RS)"
+    report_line "$(tbl_border $W_LS $W_LN $W_LF $W_LP $W_RP $W_RF $W_RN $W_RS)"
+    report_line "$(tbl_row "$R1_LS" $W_LS "$R1_LN" $W_LN "$R1_LF" $W_LF "$R1_LP" $W_LP "$R1_RP" $W_RP "$R1_RF" $W_RF "$R1_RN" $W_RN "$R1_RS" $W_RS)"
+    report_line "$(tbl_row "$R2_LS" $W_LS "$R2_LN" $W_LN "$R2_LF" $W_LF "$R2_LP" $W_LP "$R2_RP" $W_RP "$R2_RF" $W_RF "$R2_RN" $W_RN "$R2_RS" $W_RS)"
+    report_line "$(tbl_row "$R3_LS" $W_LS "$R3_LN" $W_LN "$R3_LF" $W_LF "$R3_LP" $W_LP "$R3_RP" $W_RP "$R3_RF" $W_RF "$R3_RN" $W_RN "$R3_RS" $W_RS)"
+    report_line "$(tbl_row "$R4_LS" $W_LS "$R4_LN" $W_LN "$R4_LF" $W_LF "$R4_LP" $W_LP "$R4_RP" $W_RP "$R4_RF" $W_RF "$R4_RN" $W_RN "$R4_RS" $W_RS)"
+    report_line "$(tbl_row "$R5_LS" $W_LS "$R5_LN" $W_LN "$R5_LF" $W_LF "$R5_LP" $W_LP "$R5_RP" $W_RP "$R5_RF" $W_RF "$R5_RN" $W_RN "$R5_RS" $W_RS)"
+    report_line "$(tbl_border $W_LS $W_LN $W_LF $W_LP $W_RP $W_RF $W_RN $W_RS)"
+    report_line "  ${active} active, ${avail} available"
 
     # ── Read all temperatures ──
     local cpu_temp="" nvme_temp="" rp1_temp=""
@@ -623,26 +682,26 @@ print_status_report() {
     local T_WN=$(max_len "Metric" "CM5 Processor" "CM5 I/O Controller (RP1)" "NVMe SSD" "Fan" "CPU Clock Speed" "CPU Utilization" "CPU Governor" "CPU Throttled" "Undervoltage" "Firmware Flags")
     local T_WV=$(max_len "Value" "${cpu_temp}" "${rp1_temp}" "${nvme_temp}" "${fan_detail}" "${freq_display}" "${rpt_util}" "${rpt_gov}" "${rpt_throttle}" "${rpt_undervolt}" "${rpt_flags}")
 
-    bashio::log.info ""
-    bashio::log.info "  System Status"
-    bashio::log.info ""
-    bashio::log.info "$(tbl_border $T_WN $T_WV)"
-    bashio::log.info "$(tbl_row "Metric" $T_WN "Value" $T_WV)"
-    bashio::log.info "$(tbl_border $T_WN $T_WV)"
-    [ -n "${cpu_temp}" ]  && bashio::log.info "$(tbl_row "CM5 Processor" $T_WN "${cpu_temp}" $T_WV)"
-    [ -n "${rp1_temp}" ]  && bashio::log.info "$(tbl_row "CM5 I/O Controller (RP1)" $T_WN "${rp1_temp}" $T_WV)"
-    [ -n "${nvme_temp}" ] && bashio::log.info "$(tbl_row "NVMe SSD" $T_WN "${nvme_temp}" $T_WV)"
-    bashio::log.info "$(tbl_border $T_WN $T_WV)"
-    bashio::log.info "$(tbl_row "CPU Clock Speed" $T_WN "${freq_display}" $T_WV)"
-    bashio::log.info "$(tbl_row "CPU Utilization" $T_WN "${rpt_util}" $T_WV)"
-    bashio::log.info "$(tbl_row "CPU Governor" $T_WN "${rpt_gov}" $T_WV)"
-    bashio::log.info "$(tbl_row "CPU Throttled" $T_WN "${rpt_throttle}" $T_WV)"
-    bashio::log.info "$(tbl_row "Undervoltage" $T_WN "${rpt_undervolt}" $T_WV)"
-    bashio::log.info "$(tbl_row "Firmware Flags" $T_WN "${rpt_flags}" $T_WV)"
-    bashio::log.info "$(tbl_border $T_WN $T_WV)"
-    bashio::log.info "$(tbl_row "Fan" $T_WN "${fan_detail}" $T_WV)"
-    bashio::log.info "$(tbl_border $T_WN $T_WV)"
-    bashio::log.info ""
+    report_line ""
+    report_line "  System Status"
+    report_line ""
+    report_line "$(tbl_border $T_WN $T_WV)"
+    report_line "$(tbl_row "Metric" $T_WN "Value" $T_WV)"
+    report_line "$(tbl_border $T_WN $T_WV)"
+    [ -n "${cpu_temp}" ]  && report_line "$(tbl_row "CM5 Processor" $T_WN "${cpu_temp}" $T_WV)"
+    [ -n "${rp1_temp}" ]  && report_line "$(tbl_row "CM5 I/O Controller (RP1)" $T_WN "${rp1_temp}" $T_WV)"
+    [ -n "${nvme_temp}" ] && report_line "$(tbl_row "NVMe SSD" $T_WN "${nvme_temp}" $T_WV)"
+    report_line "$(tbl_border $T_WN $T_WV)"
+    report_line "$(tbl_row "CPU Clock Speed" $T_WN "${freq_display}" $T_WV)"
+    report_line "$(tbl_row "CPU Utilization" $T_WN "${rpt_util}" $T_WV)"
+    report_line "$(tbl_row "CPU Governor" $T_WN "${rpt_gov}" $T_WV)"
+    report_line "$(tbl_row "CPU Throttled" $T_WN "${rpt_throttle}" $T_WV)"
+    report_line "$(tbl_row "Undervoltage" $T_WN "${rpt_undervolt}" $T_WV)"
+    report_line "$(tbl_row "Firmware Flags" $T_WN "${rpt_flags}" $T_WV)"
+    report_line "$(tbl_border $T_WN $T_WV)"
+    report_line "$(tbl_row "Fan" $T_WN "${fan_detail}" $T_WV)"
+    report_line "$(tbl_border $T_WN $T_WV)"
+    report_line ""
 
     # ── Publish GPIO header HA entity ──
     local gpio_json
@@ -664,9 +723,10 @@ print_status_report() {
             pin_10_GPIO15: {function: "UART RX", status: $s15, consumer: $c15}
         }' 2>/dev/null || echo '{}')
 
-    # Tolerate failure: publish_state returns non-zero on a failed publish and
-    # this call is not gated, so `set -e` would otherwise take the daemon down.
-    publish_state "sensor" "gpio_header" "${active} active, ${avail} available" "GPIO Header" "${gpio_json}" || true
+    if [ "${gpio_json}" != "${LAST_REPORTED_GPIO}" ] \
+        && publish_state "sensor" "gpio_header" "${active} active, ${avail} available" "GPIO Header" "${gpio_json}"; then
+        LAST_REPORTED_GPIO="${gpio_json}"
+    fi
 }
 
 # ==============================================================================
@@ -1005,6 +1065,7 @@ setup_mqtt_with_retry || true
 discover_sensors
 
 if [ "${MQTT_AVAILABLE}" = "true" ]; then
+    MQTT_NEW_SESSION=false
     publish_all_discovery
 fi
 
@@ -1054,6 +1115,10 @@ print_status_report
 # ==============================================================================
 GPIO_SCAN_COUNTER=0
 GPIO_SCAN_INTERVAL=12  # Every 12 cycles (60s at 5s poll)
+REPORT_LOG_SECONDS=3600
+LAST_REPORT_AT=${SECONDS}
+LOG_REPORT_ALWAYS=false
+case "$(bashio::config 'log_level')" in debug|trace) LOG_REPORT_ALWAYS=true ;; esac
 
 # Rolling window for the CPU clock average (see freq_push_sample)
 FREQ_SAMPLES=""
@@ -1255,25 +1320,32 @@ while true; do
     fi
 
     # ── Publish governor (rarely changes, check each cycle) ──
-    if [ -n "${CPU_GOVERNOR}" ]; then
-        # Ungated (republished every cycle), so tolerate failure explicitly:
-        # publish_state now returns non-zero and `set -e` would kill the daemon.
-        publish_state "sensor" "cpu_governor" "${CPU_GOVERNOR}" "CPU Governor" '{"icon": "mdi:tune"}' || true
+    if [ -n "${CPU_GOVERNOR}" ] && [ "${CPU_GOVERNOR}" != "${LAST_REPORTED_GOVERNOR}" ]; then
+        if publish_state "sensor" "cpu_governor" "${CPU_GOVERNOR}" "CPU Governor" '{"icon": "mdi:tune"}'; then
+            LAST_REPORTED_GOVERNOR="${CPU_GOVERNOR}"
+        fi
     fi
 
     # Update temperature + fan entities
     update_primary_entities "${TEMP_DISPLAY}" "${FAN_STATE}"
     update_discovered_sensors
 
-    # ── Re-assert availability every cycle ──
-    # A broker restart drops retained messages, so the "online" published at
-    # startup vanishes and every entity goes unavailable in Home Assistant even
-    # while fresh states keep arriving. Caught on a live Yellow by restarting
-    # mosquitto under a running daemon. This is a few bytes retained per poll,
-    # and it makes availability self-heal within one cycle instead of waiting
-    # up to a full keepalive period.
+    # ── Notice a new broker session ──
+    # A broker restart drops retained messages. fan-mqtt reconnects by itself
+    # and says so, and then everything is published again, discovery included.
+    # When the helper itself is gone, setup_mqtt starts another one.
     if [ "${MQTT_AVAILABLE}" = "true" ]; then
-        mqtt_pub "hay_cm5_fan/status" "online" retain || true
+        mqtt_ask "?" || true
+        if [ "${MQTT_NEW_SESSION}" = "true" ]; then
+            MQTT_NEW_SESSION=false
+            bashio::log.info "New MQTT session, publishing everything again"
+            publish_all_discovery
+            FORCE_REPUBLISH=true
+        elif [ -z "${MQTT_PID}" ] || ! kill -0 "${MQTT_PID}" 2>/dev/null; then
+            # Gone for good: have the re-probe below start another one now.
+            MQTT_AVAILABLE=false
+            MQTT_RECHECK_COUNTER=${MQTT_RECHECK_CYCLES}
+        fi
     fi
 
     # ── Re-probe MQTT while running in REST fallback ──
@@ -1286,6 +1358,7 @@ while true; do
             MQTT_RECHECK_COUNTER=0
             if setup_mqtt quiet; then
                 bashio::log.info "MQTT became available — switching from REST fallback to MQTT discovery"
+                MQTT_NEW_SESSION=false
                 publish_all_discovery
                 # Force every entity to republish on this pass under the new
                 # transport, rather than waiting for each value to change.
@@ -1295,11 +1368,11 @@ while true; do
     fi
 
     # ── Keepalive: re-publish everything unconditionally every KEEPALIVE_CYCLES ──
-    # On-change gating alone means an HA Core restart leaves entities empty until
-    # a value happens to move. MQTT retained publishes make this nearly free; the
-    # REST path needs it for correctness, since those states are ephemeral.
+    # REST only: those states are gone after an HA Core restart, and on-change
+    # gating would leave them empty until a value moves. Over MQTT the broker
+    # keeps them, and a new session publishes everything again (above).
     KEEPALIVE_COUNTER=$((KEEPALIVE_COUNTER + 1))
-    if [ "${KEEPALIVE_COUNTER}" -ge "${KEEPALIVE_CYCLES}" ]; then
+    if [ "${MQTT_AVAILABLE}" != "true" ] && [ "${KEEPALIVE_COUNTER}" -ge "${KEEPALIVE_CYCLES}" ]; then
         KEEPALIVE_COUNTER=0
         FORCE_REPUBLISH=true
     fi
@@ -1315,12 +1388,20 @@ while true; do
         LAST_REPORTED_THROTTLE=""
         LAST_REPORTED_UNDERVOLT=""
         LAST_REPORTED_UTIL=""
+        LAST_REPORTED_GOVERNOR=""
+        LAST_REPORTED_GPIO=""
+        LAST_ATTRS=()
         rm -f "${SENSOR_CACHE_DIR}"/*.last 2>/dev/null || true
     fi
 
     # Periodic status report (GPIO + temps)
     GPIO_SCAN_COUNTER=$((GPIO_SCAN_COUNTER + 1))
     if [ "${GPIO_SCAN_COUNTER}" -ge "${GPIO_SCAN_INTERVAL}" ]; then
+        REPORT_TO_LOG=false
+        if [ "${LOG_REPORT_ALWAYS}" = "true" ] || [ $((SECONDS - LAST_REPORT_AT)) -ge "${REPORT_LOG_SECONDS}" ]; then
+            REPORT_TO_LOG=true
+            LAST_REPORT_AT=${SECONDS}
+        fi
         print_status_report
         GPIO_SCAN_COUNTER=0
     fi

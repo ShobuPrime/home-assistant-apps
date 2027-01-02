@@ -556,7 +556,7 @@ func TestUpgradedConnectionIsTunnelled(t *testing.T) {
 }
 
 func TestNewerThanReviewed(t *testing.T) {
-	for api, want := range map[string]bool{"1.56": false, "1.40": false, "1.57": true, "2.0": true, "": false} {
+	for api, want := range map[string]bool{"1.57": false, "1.40": false, "1.58": true, "2.0": true, "": false} {
 		if got := newerThanReviewed(api); got != want {
 			t.Errorf("newerThanReviewed(%q) = %v, want %v", api, got, want)
 		}

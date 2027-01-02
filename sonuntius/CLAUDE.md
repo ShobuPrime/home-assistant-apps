@@ -94,9 +94,9 @@ This app has no upstream binary to track — the app IS the software. Version bu
 
 ### Language and Dependencies
 
-- **Go 1.26** for all application services. Single static binary per service (`CGO_ENABLED=0`), no glibc / musl dependency.
+- **Go 1.27** for all application services. Single static binary per service (`CGO_ENABLED=0`), no glibc / musl dependency.
 - Stdlib only, with the single exception of `golang.org/x/net/websocket` (Go team's blessed WebSocket package) for the HA core WS subscription. No third-party libraries — the Phase 2 yt-cast port replaced the upstream's Node-only deps (`peer-dial`, `express`, `node-persist`, `youtubei.js`, etc.) with stdlib equivalents or, where unavoidable, a documented stub.
-- Dockerfile is a multi-stage build: `golang:1.26-alpine` builds the binaries (`ma-bridge`, `sonuntius-ctl`, `yt-cast`), then the hassio-addons base copies them in.
+- Dockerfile is a multi-stage build: `golang:1.27.5-alpine` builds the binaries (`ma-bridge`, `sonuntius-ctl`, `yt-cast`), then the hassio-addons base copies them in.
 
 ### Port-tracking convention (yt-cast)
 

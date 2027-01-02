@@ -1,11 +1,15 @@
 ARG BUILD_FROM
 FROM mirror.gcr.io/louislam/dockge:1.5.0 AS dockge
+# Its packages date from March 2025 and include the tools that build the web
+# UI. The ones Dockge runs on are installed below, from npm/. The health check
+# is this app's own.
+RUN rm -rf /app/node_modules /app/extra/healthcheck
 
 # ha-ingress-adapter: makes Dockge's web UI work under Home Assistant ingress,
 # and ha-docker-filter: keeps Home Assistant's containers out of what Dockge
 # lists. Other apps carry the same copies; CI checks that they are identical.
 # Built in stages of the target platform.
-FROM mirror.gcr.io/library/golang:1.27.3-alpine AS helpers-builder
+FROM mirror.gcr.io/library/golang:1.27.5-alpine AS helpers-builder
 WORKDIR /src
 COPY ha-ingress-adapter/go.mod ha-ingress-adapter/*.go ha-ingress-adapter/shim.js ./ingress/
 COPY ha-docker-filter/go.mod ha-docker-filter/*.go ./filter/
@@ -41,7 +45,7 @@ RUN \
 # Alpine 3.23 ships Node 24 which breaks native module compatibility.
 # Node 22 musl build from nodejs.org gives us ABI v127 on musl,
 # matching the prebuilt native modules (node-pty, better-sqlite3).
-ARG NODE_VERSION=22.23.4
+ARG NODE_VERSION=22.24.0
 RUN ARCH="$(uname -m)" \
     && if [ "${ARCH}" = "x86_64" ]; then NODE_ARCH="x64"; \
     elif [ "${ARCH}" = "aarch64" ]; then NODE_ARCH="arm64"; \
@@ -57,11 +61,15 @@ ENV NODE_OPTIONS="--use-openssl-ca"
 # Copy Dockge application from official image
 COPY --from=dockge /app /app
 
-# Install tsx and rebuild native modules for musl
+# Dockge's runtime packages, at the versions in npm/package-lock.json, with the
+# native modules for musl. npm/package.json is upstream's without its build
+# tools, with newer versions where the old ones have known vulnerabilities.
+COPY npm/package.json npm/package-lock.json /app/
 RUN apk add --no-cache --virtual .build-deps python3 make g++ linux-headers \
-    && npm install -g tsx \
     && cd /app \
-    && npm rebuild \
+    && npm ci --omit=dev --no-audit --no-fund \
+    && rm -rf node_modules/tar node_modules/node-gyp node_modules/@mapbox/node-pre-gyp/node_modules/tar \
+        /root/.npm /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
     && apk del .build-deps
 
 WORKDIR /app

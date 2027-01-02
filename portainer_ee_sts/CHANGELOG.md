@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.44.0.3
+
+_2026-12-31_
+
+- **Fewer writes to the device's storage.** The health check used an address Portainer has deprecated, and Portainer logged a warning each time, twice a minute.
+
+Same Portainer as 2.44.0.
+
 ## 2.44.0.2
 
 _2026-11-20_

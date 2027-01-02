@@ -72,7 +72,7 @@ ARG BUILD_VERSION
 # transition (yellow -> green dot in the HA UI) on the app actually being
 # reachable, instead of just on the container being up.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD curl -fs http://127.0.0.1:9000/api/status || exit 1
+    CMD curl -fs http://127.0.0.1:9000/api/system/status || exit 1
 
 LABEL \
     io.hass.name="${BUILD_NAME}" \

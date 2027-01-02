@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.5
+
+_2026-12-31_
+
+- Built with Go 1.27.5, which fixes known vulnerabilities in the HTTP code this app uses (GO-2026-6859, 7038, 7049, 7051, 7052).
+- Built with `golang.org/x/net` 0.65.0.
+
 ## 0.3.4
 
 _2026-10-22_

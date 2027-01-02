@@ -14,7 +14,7 @@
 // A hidden container can still be reached by its ID: this hides, it does not
 // enforce. rule.go says what counts as Home Assistant's.
 //
-// Docker Engine API reviewed for: 1.56 (Engine 29.8). A list-like endpoint
+// Docker Engine API reviewed for: 1.57 (Engine 29.10). A list-like endpoint
 // that a later version adds would pass unfiltered, so the start line says
 // when dockerd speaks a newer one.
 package main
@@ -41,7 +41,7 @@ import (
 
 // reviewedAPI is the newest Docker Engine API version whose endpoints were
 // checked against this filter.
-const reviewedAPI = "1.56"
+const reviewedAPI = "1.57"
 
 var (
 	// dockerd accepts /v1.56/, /v01.56/ and /v1.56./ alike, so match as loosely.

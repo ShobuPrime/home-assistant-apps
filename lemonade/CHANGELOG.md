@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.52.0.1
+
+_2026-12-31_
+
+- Built with Go 1.27.5, which fixes known vulnerabilities in the HTTP code this app uses (GO-2026-6859, 7037, 7049, 7051, 7052).
+
+Same Lemonade as 2026.52.0.
+
 ## 2026.52.0
 
 _2026-12-24_

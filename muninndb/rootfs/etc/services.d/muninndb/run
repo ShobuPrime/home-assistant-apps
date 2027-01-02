@@ -86,10 +86,14 @@ if bashio::config.has_value 'mistral_key' && [[ -n "$(bashio::config 'mistral_ke
 fi
 
 # Log level configuration
+# MuninnDB logs a line for every request, the health check's among them: two a
+# minute with nobody there, all written to the device's storage.
+export MUNINN_ACCESS_LOG=0
 if bashio::config.has_value 'log_level'; then
     case "$(bashio::config 'log_level')" in
         trace|debug)
             export LOG_LEVEL="debug"
+            export MUNINN_ACCESS_LOG=1
             ;;
         warning|error|fatal)
             export LOG_LEVEL="error"

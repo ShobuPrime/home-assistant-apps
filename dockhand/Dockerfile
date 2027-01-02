@@ -31,7 +31,7 @@ RUN apk add --no-cache python3 make g++ \
 
 # ha-ingress-adapter: makes Dockhand's web UI work under Home Assistant ingress
 # (ha-ingress-adapter/main.go). Built in a stage of the target platform.
-FROM mirror.gcr.io/library/golang:1.27.3-alpine AS ingress-builder
+FROM mirror.gcr.io/library/golang:1.27.5-alpine AS ingress-builder
 WORKDIR /src
 COPY ha-ingress-adapter/go.mod ha-ingress-adapter/*.go ha-ingress-adapter/shim.js ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ha-ingress-adapter . \
@@ -40,7 +40,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ha-ingress-adapter . \
 # ha-docker-filter: keeps Home Assistant's containers out of what Dockhand
 # lists (ha-docker-filter/main.go). Other apps carry the same copy; CI checks
 # that the copies are identical.
-FROM mirror.gcr.io/library/golang:1.27.3-alpine AS filter-builder
+FROM mirror.gcr.io/library/golang:1.27.5-alpine AS filter-builder
 WORKDIR /src
 COPY ha-docker-filter/go.mod ha-docker-filter/*.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ha-docker-filter . \

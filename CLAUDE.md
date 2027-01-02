@@ -264,7 +264,7 @@ Every `FROM` that would otherwise hit `docker.io` goes through
 
 | Instead of | Use |
 |------------|-----|
-| `golang:1.26.5-alpine` | `mirror.gcr.io/library/golang:1.26.5-alpine` |
+| `golang:1.27.5-alpine` | `mirror.gcr.io/library/golang:1.27.5-alpine` |
 | `debian:trixie-slim` | `mirror.gcr.io/library/debian:trixie-slim` |
 | `louislam/dockge:1.5.0` | `mirror.gcr.io/louislam/dockge:1.5.0` |
 
@@ -600,6 +600,32 @@ written in.
 
 The smoke test reads each app's `timeout:` and judges the stop against it, so
 these numbers stay honest as apps change — no value is hardcoded there.
+
+## Every log line is a write to the device's storage
+
+journald stores what every container prints. Measured on a Yellow on 2026-12-31
+(HAOS 18.5): 10.3 GB a day, about 13 KB per line. HAOS 19.0 brings the cost of a
+line down (11-12 KB from 17-19 KB, measured by its developers on a Green;
+home-assistant/operating-system#5263). The number of lines is up to the apps.
+
+- **Look at what an app makes others log.** `hay_cm5_fan` ran `mosquitto_pub`
+  for every value, and the broker logs three lines per connection: 17,000 an
+  hour, none of them in the fan app's own log. Keep one connection open.
+- **Nothing periodic at `info`.** A status report goes in the log at start,
+  on change, and at most hourly.
+- **The health check runs 2,880 times a day.** Point it at something that logs
+  nothing, or switch the app's access log off.
+- Count with `sudo docker logs --since 60m <container> 2>&1 | wc -l`, for the
+  app and for the services it talks to.
+
+## Capabilities a new installation takes away
+
+Supervisor 2026.12.0 drops `NET_RAW`, `MKNOD`, `AUDIT_WRITE` and `SETFCAP` from
+every app on **new installations**, unless `privileged:` asks for them
+(home-assistant/supervisor#7402). Existing installations keep them, so a device
+in use does not show the problem, and a backup restored on a new one does. An
+app that needs one of the four has to list it. To test, run the image with
+`--cap-drop` for each.
 
 ## A green merge does not keep an app installable
 
